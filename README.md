@@ -431,7 +431,7 @@ src/
 │  ├─ csg       门禁 → 求交 → 焊接 / T-junction / 退化清理
 │  └─ interference  表面相交（BVH 剪枝）+ 包含关系 + 干涉体积
 ├─ engine/      Three.js 场景层
-│  ├─ Viewer、CameraRig、ModelManager、StatsCollector、Emitter
+│  ├─ Viewer、CameraRig、ModelManager、StatsCollector
 │  ├─ picking/Picker、PickBenchmark（BVH vs 暴力扫描对照）
 │  ├─ perf/BlockingBenchmark（主线程 vs Worker 阻塞对照）
 │  ├─ clipping/ClippingController、SectionOutline、StencilCap
@@ -453,3 +453,11 @@ tests/          196 例单测
 scripts/        verify.mjs（无头浏览器验收）、benchmark.mjs（性能基准）、leak.mjs（泄漏回归）、fetch-sample.mjs（样本下载）
 benchmark/      基准与回归脚本输出的原始数据 results.json / leak-results.json
 ```
+
+## 11. 许可
+
+本项目代码以 [MIT](LICENSE) 许可发布。
+
+第三方影像样本 `public/data/CTA-Brain-small.mha` **不在本许可范围内**——其许可以 Kitware 数据平台条目页标注为准，因此不随仓库分发，需通过 `npm run fetch-sample` 单独下载，详见 [`public/data/SOURCES.md`](public/data/SOURCES.md)。
+
+所有样本与演示仅用于功能展示与自动化验收，不宣称临床可用。

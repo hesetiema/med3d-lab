@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# 同一分支的新提交会取消还在跑的旧任务
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: 类型检查 + 单元测试
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # 版本与本地开发环境一致：pnpm 12、Node 22
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      # --frozen-lockfile：lockfile 与 package.json 不一致时直接失败，
+      # 避免 CI 用上一份依赖"碰巧通过"
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+
+      - name: 类型检查
+        run: pnpm run typecheck
+
+      # core/** 与 boolean/** 零 three 依赖，196 例单测不需要 WebGL
+      - name: 单元测试
+        run: pnpm run test
+
+      # 生产构建顺带验证 GLSL 注入与 Worker 打包没有回归
+      - name: 生产构建
+        run: pnpm run build
