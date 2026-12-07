@@ -1,0 +1,153 @@
+@import './tokens.css';
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg-0);
+  color: var(--text-0);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+button {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+input,
+select {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #22303f;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #2d3f52;
+}
+
+/* ---------- 通用控件 ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text-1);
+  background: var(--bg-2);
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+.btn:hover {
+  color: var(--text-0);
+  border-color: var(--accent-line);
+  background: var(--bg-3);
+}
+.btn--active {
+  color: #05100f;
+  background: var(--accent);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+.btn--active:hover {
+  color: #05100f;
+  background: #4ff0d8;
+}
+.btn--ghost {
+  background: transparent;
+  border-color: transparent;
+}
+.btn--ghost:hover {
+  background: var(--bg-3);
+}
+.btn--danger:hover {
+  color: var(--danger);
+  border-color: rgba(255, 111, 111, 0.4);
+}
+.btn--sm {
+  height: 24px;
+  padding: 0 8px;
+  font-size: 11px;
+}
+.btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-family: var(--font-mono);
+  color: var(--text-1);
+  background: var(--bg-3);
+  border: 1px solid var(--line);
+}
+.chip--ok {
+  color: var(--ok);
+  border-color: rgba(109, 220, 138, 0.3);
+}
+.chip--warn {
+  color: var(--warn);
+  border-color: rgba(255, 200, 87, 0.3);
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- CSS2D 标签（Three.js 图层，不在 Vue 作用域内） ---------- */
+
+.anno-label {
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  backdrop-filter: blur(4px);
+}
+.anno-label--measure {
+  color: #041210;
+  background: rgba(55, 224, 200, 0.92);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+.anno-label--marker {
+  color: #1a1200;
+  background: rgba(255, 200, 87, 0.92);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}

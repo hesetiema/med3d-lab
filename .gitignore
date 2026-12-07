@@ -1,0 +1,16 @@
+node_modules
+dist
+dist-ssr
+*.local
+.DS_Store
+.vite
+coverage
+*.log
+.wbapp_*
+.shots
+
+# 第三方影像样本：许可不允许本仓库再分发，用 `npm run fetch-sample` 下载
+public/data/*.mha
+
+# AI 助手的工作记忆，与项目代码无关
+.workbuddy/

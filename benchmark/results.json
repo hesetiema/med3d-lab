@@ -1,0 +1,291 @@
+{
+  "environment": {
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0",
+    "gpuVendor": "Google Inc. (Google)",
+    "gpuRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "viewport": "1600 × 950",
+    "pixelRatio": 1,
+    "deviceMemoryGB": 8,
+    "hardwareConcurrency": 8
+  },
+  "config": {
+    "rounds": 3,
+    "triangles": 200000,
+    "idleMs": 5000,
+    "orbitMs": 10000
+  },
+  "load": {
+    "triangles": 200260,
+    "generateMs": 74.6,
+    "bvhMs": 921.8,
+    "addMs": 1537.7,
+    "firstFrameMs": 1592
+  },
+  "load500k": {
+    "triangles": 499800,
+    "generateMs": 126.8,
+    "bvhMs": 2271,
+    "addMs": 3991.5,
+    "firstFrameMs": 4064.3
+  },
+  "lodBuild": {
+    "levels": [
+      {
+        "ratio": 0.5,
+        "triangles": 100130,
+        "ms": 2978.9
+      },
+      {
+        "ratio": 0.25,
+        "triangles": 50064,
+        "ms": 4341.6
+      }
+    ],
+    "totalMs": 7320.5,
+    "wallMs": 7557.3,
+    "mode": "worker"
+  },
+  "idle": {
+    "onDemand": {
+      "rendered": 2,
+      "skipped": 221
+    },
+    "always": {
+      "rendered": 18,
+      "skipped": 0
+    }
+  },
+  "orbit": [
+    {
+      "label": "近景（比值 1.5，原始档）",
+      "ratio": 1.5,
+      "lodOff": {
+        "frames": 20,
+        "avgFps": 1.7,
+        "low1Fps": 1.5,
+        "p95Ms": 649.9,
+        "renderedTriangles": 200260,
+        "drawCalls": 3,
+        "geometries": 3,
+        "textures": 2,
+        "heapMB": 29.6
+      },
+      "lodOn": {
+        "frames": 20,
+        "avgFps": 1.7,
+        "low1Fps": 1.6,
+        "p95Ms": 633.2,
+        "renderedTriangles": 200260,
+        "drawCalls": 3,
+        "geometries": 3,
+        "textures": 2,
+        "heapMB": 29.6
+      }
+    },
+    {
+      "label": "中景（比值 12，50% 档）",
+      "ratio": 12,
+      "lodOff": {
+        "frames": 38,
+        "avgFps": 3.3,
+        "low1Fps": 1.7,
+        "p95Ms": 549.9,
+        "renderedTriangles": 200260,
+        "drawCalls": 3,
+        "geometries": 4,
+        "textures": 2,
+        "heapMB": 29.5
+      },
+      "lodOn": {
+        "frames": 53,
+        "avgFps": 4.7,
+        "low1Fps": 2.7,
+        "p95Ms": 349.9,
+        "renderedTriangles": 100130,
+        "drawCalls": 3,
+        "geometries": 4,
+        "textures": 2,
+        "heapMB": 29.5
+      }
+    },
+    {
+      "label": "远景（比值 30，25% 档）",
+      "ratio": 30,
+      "lodOff": {
+        "frames": 47,
+        "avgFps": 4.1,
+        "low1Fps": 2.1,
+        "p95Ms": 449.9,
+        "renderedTriangles": 200260,
+        "drawCalls": 3,
+        "geometries": 5,
+        "textures": 2,
+        "heapMB": 29.5
+      },
+      "lodOn": {
+        "frames": 84,
+        "avgFps": 7.6,
+        "low1Fps": 4,
+        "p95Ms": 183.3,
+        "renderedTriangles": 50064,
+        "drawCalls": 3,
+        "geometries": 5,
+        "textures": 2,
+        "heapMB": 29.2
+      }
+    }
+  ],
+  "picking": [
+    {
+      "triangles": 19992,
+      "rays": 500,
+      "bvhUsPerRay": 10,
+      "bruteUsPerRay": 799.4,
+      "speedup": 78.4,
+      "hits": 500,
+      "presenceMismatch": 0,
+      "indexMismatch": 0,
+      "maxDistanceDelta": 0
+    },
+    {
+      "triangles": 99864,
+      "rays": 200,
+      "bvhUsPerRay": 7,
+      "bruteUsPerRay": 4230.5,
+      "speedup": 594.2,
+      "hits": 200,
+      "presenceMismatch": 0,
+      "indexMismatch": 0,
+      "maxDistanceDelta": 0
+    },
+    {
+      "triangles": 200260,
+      "rays": 100,
+      "bvhUsPerRay": 8,
+      "bruteUsPerRay": 8263,
+      "speedup": 1000.9,
+      "hits": 100,
+      "presenceMismatch": 0,
+      "indexMismatch": 0,
+      "maxDistanceDelta": 0
+    }
+  ],
+  "blocking": [
+    {
+      "triangles": 49910,
+      "ratio": 0.5,
+      "idle_worker": {
+        "taskMs": 995,
+        "framesDuringTask": 6,
+        "progressCalls": 6,
+        "baselineMedianMs": 175,
+        "thresholdMs": 350,
+        "maxGapMs": 190.6,
+        "worstStallMs": 0,
+        "longFrames": 0,
+        "stallRatio": 0,
+        "frozen": false,
+        "afterTriangles": 24954
+      },
+      "idle_sync": {
+        "taskMs": 458.6,
+        "framesDuringTask": 0,
+        "progressCalls": 6,
+        "baselineMedianMs": 34,
+        "thresholdMs": 68,
+        "maxGapMs": 460.3,
+        "worstStallMs": 460.3,
+        "longFrames": 1,
+        "stallRatio": 1,
+        "frozen": true,
+        "afterTriangles": 24954
+      },
+      "always_worker": {
+        "taskMs": 946.6,
+        "framesDuringTask": 5,
+        "progressCalls": 6,
+        "baselineMedianMs": 172.6,
+        "thresholdMs": 345.2,
+        "maxGapMs": 183,
+        "worstStallMs": 0,
+        "longFrames": 0,
+        "stallRatio": 0,
+        "frozen": false,
+        "afterTriangles": 24954
+      },
+      "always_sync": {
+        "taskMs": 539.3,
+        "framesDuringTask": 0,
+        "progressCalls": 6,
+        "baselineMedianMs": 167.6,
+        "thresholdMs": 335.2,
+        "maxGapMs": 543.8,
+        "worstStallMs": 543.8,
+        "longFrames": 1,
+        "stallRatio": 1,
+        "frozen": true,
+        "afterTriangles": 24954
+      },
+      "consistent": true
+    },
+    {
+      "triangles": 200260,
+      "ratio": 0.5,
+      "idle_worker": {
+        "taskMs": 2013.6,
+        "framesDuringTask": 60,
+        "progressCalls": 24,
+        "baselineMedianMs": 33.8,
+        "thresholdMs": 67.6,
+        "maxGapMs": 41.4,
+        "worstStallMs": 0,
+        "longFrames": 0,
+        "stallRatio": 0,
+        "frozen": false,
+        "afterTriangles": 100130
+      },
+      "idle_sync": {
+        "taskMs": 2156.3,
+        "framesDuringTask": 0,
+        "progressCalls": 24,
+        "baselineMedianMs": 34.1,
+        "thresholdMs": 68.2,
+        "maxGapMs": 2158.8,
+        "worstStallMs": 2158.8,
+        "longFrames": 1,
+        "stallRatio": 1,
+        "frozen": true,
+        "afterTriangles": 100130
+      },
+      "always_worker": {
+        "taskMs": 5625.7,
+        "framesDuringTask": 17,
+        "progressCalls": 24,
+        "baselineMedianMs": 333.8,
+        "thresholdMs": 667.6,
+        "maxGapMs": 361,
+        "worstStallMs": 0,
+        "longFrames": 0,
+        "stallRatio": 0,
+        "frozen": false,
+        "afterTriangles": 100130
+      },
+      "always_sync": {
+        "taskMs": 2401.9,
+        "framesDuringTask": 0,
+        "progressCalls": 24,
+        "baselineMedianMs": 321.8,
+        "thresholdMs": 643.6,
+        "maxGapMs": 2411.1,
+        "worstStallMs": 2411.1,
+        "longFrames": 1,
+        "stallRatio": 1,
+        "frozen": true,
+        "afterTriangles": 100130
+      },
+      "consistent": true
+    }
+  ],
+  "errors": [],
+  "generatedAt": "2026-12-07T05:25:02.231Z"
+}

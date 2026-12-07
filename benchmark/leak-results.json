@@ -1,0 +1,1455 @@
+{
+  "generatedAt": "2026-12-07T06:42:25.565Z",
+  "environment": {
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36 Edg/158.0.0.0",
+    "gpuRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "viewport": "1600 × 950",
+    "pixelRatio": 1
+  },
+  "config": {
+    "cycles": 10,
+    "triangles": 60000
+  },
+  "coldBaseline": {
+    "geometries": 1,
+    "textures": 0,
+    "programs": 1,
+    "glLive": {
+      "buffer": 0,
+      "texture": 0,
+      "program": 0,
+      "shader": 0,
+      "framebuffer": 0,
+      "renderbuffer": 0,
+      "vertexArray": 0
+    },
+    "glTotals": {
+      "buffer": {
+        "created": 0,
+        "deleted": 0
+      },
+      "texture": {
+        "created": 0,
+        "deleted": 0
+      },
+      "program": {
+        "created": 0,
+        "deleted": 0
+      },
+      "shader": {
+        "created": 0,
+        "deleted": 0
+      },
+      "framebuffer": {
+        "created": 0,
+        "deleted": 0
+      },
+      "renderbuffer": {
+        "created": 0,
+        "deleted": 0
+      },
+      "vertexArray": {
+        "created": 0,
+        "deleted": 0
+      }
+    },
+    "sceneObjects": 11,
+    "groups": {
+      "AmbientLight": 0,
+      "DirectionalLight": 0,
+      "Group": 1,
+      "model-root": 0,
+      "section-visuals": 0,
+      "stencil-cap": 0,
+      "annotations": 0
+    },
+    "domNodes": 294,
+    "labelNodes": 0,
+    "models": 0
+  },
+  "warmup": {
+    "ms": 8896.6,
+    "exercised": {
+      "transparent": true,
+      "analysis": true,
+      "lod": true,
+      "clipping": true,
+      "stencil": true,
+      "decimate": true
+    }
+  },
+  "baseline": {
+    "geometries": 2,
+    "textures": 2,
+    "programs": 6,
+    "glLive": {
+      "buffer": 4,
+      "texture": 2,
+      "program": 5,
+      "shader": 0,
+      "framebuffer": 0,
+      "renderbuffer": 0,
+      "vertexArray": 1
+    },
+    "glTotals": {
+      "buffer": {
+        "created": 18,
+        "deleted": 14
+      },
+      "texture": {
+        "created": 2,
+        "deleted": 0
+      },
+      "program": {
+        "created": 12,
+        "deleted": 7
+      },
+      "shader": {
+        "created": 24,
+        "deleted": 24
+      },
+      "framebuffer": {
+        "created": 0,
+        "deleted": 0
+      },
+      "renderbuffer": {
+        "created": 0,
+        "deleted": 0
+      },
+      "vertexArray": {
+        "created": 17,
+        "deleted": 16
+      }
+    },
+    "sceneObjects": 11,
+    "groups": {
+      "AmbientLight": 0,
+      "DirectionalLight": 0,
+      "Group": 1,
+      "model-root": 0,
+      "section-visuals": 0,
+      "stencil-cap": 0,
+      "annotations": 0
+    },
+    "domNodes": 303,
+    "labelNodes": 0,
+    "models": 0
+  },
+  "baselineSparkBars": 10,
+  "baselineHeapMB": 6.67,
+  "cycles": [
+    {
+      "index": 1,
+      "ms": 8153.4,
+      "triangles": 59826,
+      "exercised": {
+        "transparent": true,
+        "analysis": true,
+        "lod": true,
+        "clipping": true,
+        "stencil": true,
+        "decimate": true
+      },
+      "peak": {
+        "geometries": 5,
+        "textures": 2,
+        "programs": 12,
+        "glLive": {
+          "buffer": 10,
+          "texture": 2,
+          "program": 11,
+          "shader": 0,
+          "framebuffer": 0,
+          "renderbuffer": 0,
+          "vertexArray": 7
+        },
+        "glTotals": {
+          "buffer": {
+            "created": 32,
+            "deleted": 22
+          },
+          "texture": {
+            "created": 2,
+            "deleted": 0
+          },
+          "program": {
+            "created": 19,
+            "deleted": 8
+          },
+          "shader": {
+            "created": 38,
+            "deleted": 38
+          },
+          "framebuffer": {
+            "created": 0,
+            "deleted": 0
+          },
+          "renderbuffer": {
+            "created": 0,
+            "deleted": 0
+          },
+          "vertexArray": {
+            "created": 33,
+            "deleted": 26
+          }
+        },
+        "sceneObjects": 19,
+        "groups": {
+          "AmbientLight": 0,
+          "DirectionalLight": 0,
+          "Group": 1,
+          "model-root": 2,
+          "section-visuals": 2,
+          "stencil-cap": 3,
+          "annotations": 0
+        },
+        "domNodes": 472,
+        "labelNodes": 0,
+        "models": 1
+      },
+      "after": {
+        "geometries": 2,
+        "textures": 2,
+        "programs": 6,
+        "glLive": {
+          "buffer": 4,
+          "texture": 2,
+          "program": 5,
+          "shader": 0,
+          "framebuffer": 0,
+          "renderbuffer": 0,
+          "vertexArray": 1
+        },
+        "glTotals": {
+          "buffer": {
+            "created": 32,
+            "deleted": 28
+          },
+          "texture": {
+            "created": 2,
+            "deleted": 0
+          },
+          "program": {
+            "created": 19,
+            "deleted": 14
+          },
+          "shader": {
+            "created": 38,
+            "deleted": 38
+          },
+          "framebuffer": {
+            "created": 0,
+            "deleted": 0
+          },
+          "renderbuffer": {
+            "created": 0,
+            "deleted": 0
+          },
+          "vertexArray": {
+            "created": 33,
+            "deleted": 32
+          }
+        },
+        "sceneObjects": 11,
+        "groups": {
+          "AmbientLight": 0,
+          "DirectionalLight": 0,
+          "Group": 1,
+          "model-root": 0,
+          "section-visuals": 0,
+          "stencil-cap": 0,
+          "annotations": 0
+        },
+        "domNodes": 313,
+        "labelNodes": 0,
+        "models": 0
+      },
+      "lodLevels": 3,
+      "scalarFields": 4,
+      "heapMB": 7.09,
+      "sparkBars": 20
+    },
+    {
+      "index": 2,
+      "ms": 7705.4,
+      "triangles": 59826,
+      "exercised": {
+        "transparent": true,
+        "analysis": true,
+        "lod": true,
+        "clipping": true,
+        "stencil": true,
+        "decimate": true
+      },
+      "peak": {
+        "geometries": 5,
+        "textures": 2,
+        "programs": 12,
+        "glLive": {
+          "buffer": 10,
+          "texture": 2,
+          "program": 11,
+          "shader": 0,
+          "framebuffer": 0,
+          "renderbuffer": 0,
+          "vertexArray": 7
+        },
+        "glTotals": {
+          "buffer": {
+            "created": 46,
+            "deleted": 36
+          },
+          "texture": {
+            "created": 2,
+            "deleted": 0
+          },
+          "program": {
+            "created": 26,
+            "deleted": 15
+          },
+          "shader": {
+            "created": 52,
+            "deleted": 52
+          },
+          "framebuffer": {
+            "created": 0,
+            "deleted": 0
+          },
+          "renderbuffer": {
+            "created": 0,
+            "deleted": 0
+          },
+          "vertexArray": {
+            "created": 49,
+            "deleted": 42
+          }
+        },
+        "sceneObjects": 19,
+        "groups": {
+          "AmbientLight": 0,
+          "DirectionalLight": 0,
+          "Group": 1,
+          "model-root": 2,
+          "section-visuals": 2,
+          "stencil-cap": 3,
+          "annotations": 0
+        },
+        "domNodes": 482,
+        "labelNodes": 0,
+        "models": 1
+      },
+      "after": {
+        "geometries": 2,
+        "textures": 2,
+        "programs": 6,
+        "glLive": {
+          "buffer": 4,
+          "texture": 2,
+          "program": 5,
+          "shader": 0,
+          "framebuffer": 0,
+          "renderbuffer": 0,
+          "vertexArray": 1
+        },
+        "glTotals": {
+          "buffer": {
+            "created": 46,
+            "deleted": 42
+          },
+          "texture": {
+            "created": 2,
+            "deleted": 0
+          },
+          "program": {
+            "created": 26,
+            "deleted": 21
+          },
+          "shader": {
+            "created": 52,
+            "deleted": 52
+          },
+          "framebuffer": {
+            "created": 0,
+            "deleted": 0
+          },
+          "renderbuffer": {
+            "created": 0,
+            "deleted": 0
+          },
+          "vertexArray": {
+            "created": 49,
+            "deleted": 48
+          }
+        },
+        "sceneObjects": 11,
+        "groups": {
+          "AmbientLight": 0,
+          "DirectionalLight": 0,
+          "Group": 1,
+          "model-root": 0,
+          "section-visuals": 0,
+          "stencil-cap": 0,
+          "annotations": 0
+        },
+        "domNodes": 323,
+        "labelNodes": 0,
+        "models": 0
+      },
+      "lodLevels": 3,
+      "scalarFields": 4,
+      "heapMB": 7.26,
+      "sparkBars": 30
+    },
+    {
+      "index": 3,
+      "ms": 7126.8,
+      "triangles": 59826,
+      "exercised": {
+        "transparent": true,
+        "analysis": true,
+        "lod": true,
+        "clipping": true,
+        "stencil": true,
+        "decimate": true
+      },
+      "peak": {
+        "geometries": 5,
+        "textures": 2,
+        "programs": 12,
+        "glLive": {
+          "buffer": 10,
+          "texture": 2,
+          "program": 11,
+          "shader": 0,
+          "framebuffer": 0,
+          "renderbuffer": 0,
+          "vertexArray": 7
+        },
+        "glTotals": {
+          "buffer": {
+            "created": 60,
+            "deleted": 50
+          },
+          "texture": {
+            "created": 2,
+            "deleted": 0
+          },
+          "program": {
+            "created": 33,
+            "deleted": 22
+          },
+          "shader": {
+            "created": 66,
+            "deleted": 66
+          },
+          "framebuffer": {
+            "created": 0,
+            "deleted": 0
+          },
+          "renderbuffer": {
+            "created": 0,
+            "deleted": 0
+          },
+          "vertexArray": {
+            "created": 65,
+            "deleted": 58
+          }
+        },
+        "sceneObjects": 19,
+        "groups": {
+          "AmbientLight": 0,
+          "DirectionalLight": 0,
+          "Group": 1,
+          "model-root": 2,
+          "section-visuals": 2,
+          "stencil-cap": 3,
+          "annotations": 0
+        },
+        "domNodes": 490,
+        "labelNodes": 0,
+        "models": 1
+      },
+      "after": {
+        "geometries": 2,
+        "textures": 2,
+        "programs": 6,
+        "glLive": {
+          "buffer": 4,
+          "texture": 2,
+          "program": 5,
+          "shader": 0,
+          "framebuffer": 0,
+          "renderbuffer": 0,
+          "vertexArray": 1
+        },
+        "glTotals": {
+          "buffer": {
+            "created": 60,
+            "deleted": 56
+          },
+          "texture": {
+            "created": 2,
+            "deleted": 0
+          },
+          "program": {
+            "created": 33,
+            "deleted": 28
+          },
+          "shader": {
+            "created": 66,
+            "deleted": 66
+          },
+          "framebuffer": {
+            "created": 0,
+            "deleted": 0
+          },
+          "renderbuffer": {
+            "created": 0,
+            "deleted": 0
+          },
+          "vertexArray": {
+            "created": 65,
+            "deleted": 64
+          }
+        },
+        "sceneObjects": 11,
+        "groups": {
+          "AmbientLight": 0,
+          "DirectionalLight": 0,
+          "Group": 1,
+          "model-root": 0,
+          "section-visuals": 0,
+          "stencil-cap": 0,
+          "annotations": 0
+        },
+        "domNodes": 329,
+        "labelNodes": 0,
+        "models": 0
+      },
+      "lodLevels": 3,
+      "scalarFields": 4,
+      "heapMB": 7.41,
+      "sparkBars": 36
+    },
+    {
+      "index": 4,
+      "ms": 7468.4,
+      "triangles": 59826,
+      "exercised": {
+        "transparent": true,
+        "analysis": true,
+        "lod": true,
+        "clipping": true,
+        "stencil": true,
+        "decimate": true
+      },
+      "peak": {
+        "geometries": 5,
+        "textures": 2,
+        "programs": 12,
+        "glLive": {
+          "buffer": 10,
+          "texture": 2,
+          "program": 11,
+          "shader": 0,
+          "framebuffer": 0,
+          "renderbuffer": 0,
+          "vertexArray": 7
+        },
+        "glTotals": {
+          "buffer": {
+            "created": 74,
+            "deleted": 64
+          },
+          "texture": {
+            "created": 2,
+            "deleted": 0
+          },
+          "program": {
+            "created": 40,
+            "deleted": 29
+          },
+          "shader": {
+            "created": 80,
+            "deleted": 80
+          },
+          "framebuffer": {
+            "created": 0,
+            "deleted": 0
+          },
+          "renderbuffer": {
+            "created": 0,
+            "deleted": 0
+          },
+          "vertexArray": {
+            "created": 81,
+            "deleted": 74
+          }
+        },
+        "sceneObjects": 19,
+        "groups": {
+          "AmbientLight": 0,
+          "DirectionalLight": 0,
+          "Group": 1,
+          "model-root": 2,
+          "section-visuals": 2,
+          "stencil-cap": 3,
+          "annotations": 0
+        },
+        "domNodes": 490,
+        "labelNodes": 0,
+        "models": 1
+      },
+      "after": {
+        "geometries": 2,
+        "textures": 2,
+        "programs": 6,
+        "glLive": {
+          "buffer": 4,
+          "texture": 2,
+          "program": 5,
+          "shader": 0,
+          "framebuffer": 0,
+          "renderbuffer": 0,
+          "vertexArray": 1
+        },
+        "glTotals": {
+          "buffer": {
+            "created": 74,
+            "deleted": 70
+          },
+          "texture": {
+            "created": 2,
+            "deleted": 0
+          },
+          "program": {
+            "created": 40,
+            "deleted": 35
+          },
+          "shader": {
+            "created": 80,
+            "deleted": 80
+          },
+          "framebuffer": {
+            "created": 0,
+            "deleted": 0
+          },
+          "renderbuffer": {
+            "created": 0,
+            "deleted": 0
+          },
+          "vertexArray": {
+            "created": 81,
+            "deleted": 80
+          }
+        },
+        "sceneObjects": 11,
+        "groups": {
+          "AmbientLight": 0,
+          "DirectionalLight": 0,
+          "Group": 1,
+          "model-root": 0,
+          "section-visuals": 0,
+          "stencil-cap": 0,
+          "annotations": 0
+        },
+        "domNodes": 329,
+        "labelNodes": 0,
+        "models": 0
+      },
+      "lodLevels": 3,
+      "scalarFields": 4,
+      "heapMB": 7.48,
+      "sparkBars": 36
+    },
+    {
+      "index": 5,
+      "ms": 7426.6,
+      "triangles": 59826,
+      "exercised": {
+        "transparent": true,
+        "analysis": true,
+        "lod": true,
+        "clipping": true,
+        "stencil": true,
+        "decimate": true
+      },
+      "peak": {
+        "geometries": 5,
+        "textures": 2,
+        "programs": 12,
+        "glLive": {
+          "buffer": 10,
+          "texture": 2,
+          "program": 11,
+          "shader": 0,
+          "framebuffer": 0,
+          "renderbuffer": 0,
+          "vertexArray": 7
+        },
+        "glTotals": {
+          "buffer": {
+            "created": 88,
+            "deleted": 78
+          },
+          "texture": {
+            "created": 2,
+            "deleted": 0
+          },
+          "program": {
+            "created": 47,
+            "deleted": 36
+          },
+          "shader": {
+            "created": 94,
+            "deleted": 94
+          },
+          "framebuffer": {
+            "created": 0,
+            "deleted": 0
+          },
+          "renderbuffer": {
+            "created": 0,
+            "deleted": 0
+          },
+          "vertexArray": {
+            "created": 97,
+            "deleted": 90
+          }
+        },
+        "sceneObjects": 19,
+        "groups": {
+          "AmbientLight": 0,
+          "DirectionalLight": 0,
+          "Group": 1,
+          "model-root": 2,
+          "section-visuals": 2,
+          "stencil-cap": 3,
+          "annotations": 0
+        },
+        "domNodes": 490,
+        "labelNodes": 0,
+        "models": 1
+      },
+      "after": {
+        "geometries": 2,
+        "textures": 2,
+        "programs": 6,
+        "glLive": {
+          "buffer": 4,
+          "texture": 2,
+          "program": 5,
+          "shader": 0,
+          "framebuffer": 0,
+          "renderbuffer": 0,
+          "vertexArray": 1
+        },
+        "glTotals": {
+          "buffer": {
+            "created": 88,
+            "deleted": 84
+          },
+          "texture": {
+            "created": 2,
+            "deleted": 0
+          },
+          "program": {
+            "created": 47,
+            "deleted": 42
+          },
+          "shader": {
+            "created": 94,
+            "deleted": 94
+          },
+          "framebuffer": {
+            "created": 0,
+            "deleted": 0
+          },
+          "renderbuffer": {
+            "created": 0,
+            "deleted": 0
+          },
+          "vertexArray": {
+            "created": 97,
+            "deleted": 96
+          }
+        },
+        "sceneObjects": 11,
+        "groups": {
+          "AmbientLight": 0,
+          "DirectionalLight": 0,
+          "Group": 1,
+          "model-root": 0,
+          "section-visuals": 0,
+          "stencil-cap": 0,
+          "annotations": 0
+        },
+        "domNodes": 329,
+        "labelNodes": 0,
+        "models": 0
+      },
+      "lodLevels": 3,
+      "scalarFields": 4,
+      "heapMB": 7.52,
+      "sparkBars": 36
+    },
+    {
+      "index": 6,
+      "ms": 7322.8,
+      "triangles": 59826,
+      "exercised": {
+        "transparent": true,
+        "analysis": true,
+        "lod": true,
+        "clipping": true,
+        "stencil": true,
+        "decimate": true
+      },
+      "peak": {
+        "geometries": 5,
+        "textures": 2,
+        "programs": 12,
+        "glLive": {
+          "buffer": 10,
+          "texture": 2,
+          "program": 11,
+          "shader": 0,
+          "framebuffer": 0,
+          "renderbuffer": 0,
+          "vertexArray": 7
+        },
+        "glTotals": {
+          "buffer": {
+            "created": 102,
+            "deleted": 92
+          },
+          "texture": {
+            "created": 2,
+            "deleted": 0
+          },
+          "program": {
+            "created": 54,
+            "deleted": 43
+          },
+          "shader": {
+            "created": 108,
+            "deleted": 108
+          },
+          "framebuffer": {
+            "created": 0,
+            "deleted": 0
+          },
+          "renderbuffer": {
+            "created": 0,
+            "deleted": 0
+          },
+          "vertexArray": {
+            "created": 113,
+            "deleted": 106
+          }
+        },
+        "sceneObjects": 19,
+        "groups": {
+          "AmbientLight": 0,
+          "DirectionalLight": 0,
+          "Group": 1,
+          "model-root": 2,
+          "section-visuals": 2,
+          "stencil-cap": 3,
+          "annotations": 0
+        },
+        "domNodes": 490,
+        "labelNodes": 0,
+        "models": 1
+      },
+      "after": {
+        "geometries": 2,
+        "textures": 2,
+        "programs": 6,
+        "glLive": {
+          "buffer": 4,
+          "texture": 2,
+          "program": 5,
+          "shader": 0,
+          "framebuffer": 0,
+          "renderbuffer": 0,
+          "vertexArray": 1
+        },
+        "glTotals": {
+          "buffer": {
+            "created": 102,
+            "deleted": 98
+          },
+          "texture": {
+            "created": 2,
+            "deleted": 0
+          },
+          "program": {
+            "created": 54,
+            "deleted": 49
+          },
+          "shader": {
+            "created": 108,
+            "deleted": 108
+          },
+          "framebuffer": {
+            "created": 0,
+            "deleted": 0
+          },
+          "renderbuffer": {
+            "created": 0,
+            "deleted": 0
+          },
+          "vertexArray": {
+            "created": 113,
+            "deleted": 112
+          }
+        },
+        "sceneObjects": 11,
+        "groups": {
+          "AmbientLight": 0,
+          "DirectionalLight": 0,
+          "Group": 1,
+          "model-root": 0,
+          "section-visuals": 0,
+          "stencil-cap": 0,
+          "annotations": 0
+        },
+        "domNodes": 329,
+        "labelNodes": 0,
+        "models": 0
+      },
+      "lodLevels": 3,
+      "scalarFields": 4,
+      "heapMB": 7.54,
+      "sparkBars": 36
+    },
+    {
+      "index": 7,
+      "ms": 7972.5,
+      "triangles": 59826,
+      "exercised": {
+        "transparent": true,
+        "analysis": true,
+        "lod": true,
+        "clipping": true,
+        "stencil": true,
+        "decimate": true
+      },
+      "peak": {
+        "geometries": 5,
+        "textures": 2,
+        "programs": 12,
+        "glLive": {
+          "buffer": 10,
+          "texture": 2,
+          "program": 11,
+          "shader": 0,
+          "framebuffer": 0,
+          "renderbuffer": 0,
+          "vertexArray": 7
+        },
+        "glTotals": {
+          "buffer": {
+            "created": 116,
+            "deleted": 106
+          },
+          "texture": {
+            "created": 2,
+            "deleted": 0
+          },
+          "program": {
+            "created": 61,
+            "deleted": 50
+          },
+          "shader": {
+            "created": 122,
+            "deleted": 122
+          },
+          "framebuffer": {
+            "created": 0,
+            "deleted": 0
+          },
+          "renderbuffer": {
+            "created": 0,
+            "deleted": 0
+          },
+          "vertexArray": {
+            "created": 129,
+            "deleted": 122
+          }
+        },
+        "sceneObjects": 19,
+        "groups": {
+          "AmbientLight": 0,
+          "DirectionalLight": 0,
+          "Group": 1,
+          "model-root": 2,
+          "section-visuals": 2,
+          "stencil-cap": 3,
+          "annotations": 0
+        },
+        "domNodes": 490,
+        "labelNodes": 0,
+        "models": 1
+      },
+      "after": {
+        "geometries": 2,
+        "textures": 2,
+        "programs": 6,
+        "glLive": {
+          "buffer": 4,
+          "texture": 2,
+          "program": 5,
+          "shader": 0,
+          "framebuffer": 0,
+          "renderbuffer": 0,
+          "vertexArray": 1
+        },
+        "glTotals": {
+          "buffer": {
+            "created": 116,
+            "deleted": 112
+          },
+          "texture": {
+            "created": 2,
+            "deleted": 0
+          },
+          "program": {
+            "created": 61,
+            "deleted": 56
+          },
+          "shader": {
+            "created": 122,
+            "deleted": 122
+          },
+          "framebuffer": {
+            "created": 0,
+            "deleted": 0
+          },
+          "renderbuffer": {
+            "created": 0,
+            "deleted": 0
+          },
+          "vertexArray": {
+            "created": 129,
+            "deleted": 128
+          }
+        },
+        "sceneObjects": 11,
+        "groups": {
+          "AmbientLight": 0,
+          "DirectionalLight": 0,
+          "Group": 1,
+          "model-root": 0,
+          "section-visuals": 0,
+          "stencil-cap": 0,
+          "annotations": 0
+        },
+        "domNodes": 329,
+        "labelNodes": 0,
+        "models": 0
+      },
+      "lodLevels": 3,
+      "scalarFields": 4,
+      "heapMB": 7.62,
+      "sparkBars": 36
+    },
+    {
+      "index": 8,
+      "ms": 7816.9,
+      "triangles": 59826,
+      "exercised": {
+        "transparent": true,
+        "analysis": true,
+        "lod": true,
+        "clipping": true,
+        "stencil": true,
+        "decimate": true
+      },
+      "peak": {
+        "geometries": 5,
+        "textures": 2,
+        "programs": 12,
+        "glLive": {
+          "buffer": 10,
+          "texture": 2,
+          "program": 11,
+          "shader": 0,
+          "framebuffer": 0,
+          "renderbuffer": 0,
+          "vertexArray": 7
+        },
+        "glTotals": {
+          "buffer": {
+            "created": 130,
+            "deleted": 120
+          },
+          "texture": {
+            "created": 2,
+            "deleted": 0
+          },
+          "program": {
+            "created": 68,
+            "deleted": 57
+          },
+          "shader": {
+            "created": 136,
+            "deleted": 136
+          },
+          "framebuffer": {
+            "created": 0,
+            "deleted": 0
+          },
+          "renderbuffer": {
+            "created": 0,
+            "deleted": 0
+          },
+          "vertexArray": {
+            "created": 145,
+            "deleted": 138
+          }
+        },
+        "sceneObjects": 19,
+        "groups": {
+          "AmbientLight": 0,
+          "DirectionalLight": 0,
+          "Group": 1,
+          "model-root": 2,
+          "section-visuals": 2,
+          "stencil-cap": 3,
+          "annotations": 0
+        },
+        "domNodes": 490,
+        "labelNodes": 0,
+        "models": 1
+      },
+      "after": {
+        "geometries": 2,
+        "textures": 2,
+        "programs": 6,
+        "glLive": {
+          "buffer": 4,
+          "texture": 2,
+          "program": 5,
+          "shader": 0,
+          "framebuffer": 0,
+          "renderbuffer": 0,
+          "vertexArray": 1
+        },
+        "glTotals": {
+          "buffer": {
+            "created": 130,
+            "deleted": 126
+          },
+          "texture": {
+            "created": 2,
+            "deleted": 0
+          },
+          "program": {
+            "created": 68,
+            "deleted": 63
+          },
+          "shader": {
+            "created": 136,
+            "deleted": 136
+          },
+          "framebuffer": {
+            "created": 0,
+            "deleted": 0
+          },
+          "renderbuffer": {
+            "created": 0,
+            "deleted": 0
+          },
+          "vertexArray": {
+            "created": 145,
+            "deleted": 144
+          }
+        },
+        "sceneObjects": 11,
+        "groups": {
+          "AmbientLight": 0,
+          "DirectionalLight": 0,
+          "Group": 1,
+          "model-root": 0,
+          "section-visuals": 0,
+          "stencil-cap": 0,
+          "annotations": 0
+        },
+        "domNodes": 329,
+        "labelNodes": 0,
+        "models": 0
+      },
+      "lodLevels": 3,
+      "scalarFields": 4,
+      "heapMB": 7.63,
+      "sparkBars": 36
+    },
+    {
+      "index": 9,
+      "ms": 8072.2,
+      "triangles": 59826,
+      "exercised": {
+        "transparent": true,
+        "analysis": true,
+        "lod": true,
+        "clipping": true,
+        "stencil": true,
+        "decimate": true
+      },
+      "peak": {
+        "geometries": 5,
+        "textures": 2,
+        "programs": 12,
+        "glLive": {
+          "buffer": 10,
+          "texture": 2,
+          "program": 11,
+          "shader": 0,
+          "framebuffer": 0,
+          "renderbuffer": 0,
+          "vertexArray": 7
+        },
+        "glTotals": {
+          "buffer": {
+            "created": 144,
+            "deleted": 134
+          },
+          "texture": {
+            "created": 2,
+            "deleted": 0
+          },
+          "program": {
+            "created": 75,
+            "deleted": 64
+          },
+          "shader": {
+            "created": 150,
+            "deleted": 150
+          },
+          "framebuffer": {
+            "created": 0,
+            "deleted": 0
+          },
+          "renderbuffer": {
+            "created": 0,
+            "deleted": 0
+          },
+          "vertexArray": {
+            "created": 161,
+            "deleted": 154
+          }
+        },
+        "sceneObjects": 19,
+        "groups": {
+          "AmbientLight": 0,
+          "DirectionalLight": 0,
+          "Group": 1,
+          "model-root": 2,
+          "section-visuals": 2,
+          "stencil-cap": 3,
+          "annotations": 0
+        },
+        "domNodes": 490,
+        "labelNodes": 0,
+        "models": 1
+      },
+      "after": {
+        "geometries": 2,
+        "textures": 2,
+        "programs": 6,
+        "glLive": {
+          "buffer": 4,
+          "texture": 2,
+          "program": 5,
+          "shader": 0,
+          "framebuffer": 0,
+          "renderbuffer": 0,
+          "vertexArray": 1
+        },
+        "glTotals": {
+          "buffer": {
+            "created": 144,
+            "deleted": 140
+          },
+          "texture": {
+            "created": 2,
+            "deleted": 0
+          },
+          "program": {
+            "created": 75,
+            "deleted": 70
+          },
+          "shader": {
+            "created": 150,
+            "deleted": 150
+          },
+          "framebuffer": {
+            "created": 0,
+            "deleted": 0
+          },
+          "renderbuffer": {
+            "created": 0,
+            "deleted": 0
+          },
+          "vertexArray": {
+            "created": 161,
+            "deleted": 160
+          }
+        },
+        "sceneObjects": 11,
+        "groups": {
+          "AmbientLight": 0,
+          "DirectionalLight": 0,
+          "Group": 1,
+          "model-root": 0,
+          "section-visuals": 0,
+          "stencil-cap": 0,
+          "annotations": 0
+        },
+        "domNodes": 329,
+        "labelNodes": 0,
+        "models": 0
+      },
+      "lodLevels": 3,
+      "scalarFields": 4,
+      "heapMB": 7.65,
+      "sparkBars": 36
+    },
+    {
+      "index": 10,
+      "ms": 7894,
+      "triangles": 59826,
+      "exercised": {
+        "transparent": true,
+        "analysis": true,
+        "lod": true,
+        "clipping": true,
+        "stencil": true,
+        "decimate": true
+      },
+      "peak": {
+        "geometries": 5,
+        "textures": 2,
+        "programs": 12,
+        "glLive": {
+          "buffer": 10,
+          "texture": 2,
+          "program": 11,
+          "shader": 0,
+          "framebuffer": 0,
+          "renderbuffer": 0,
+          "vertexArray": 7
+        },
+        "glTotals": {
+          "buffer": {
+            "created": 158,
+            "deleted": 148
+          },
+          "texture": {
+            "created": 2,
+            "deleted": 0
+          },
+          "program": {
+            "created": 82,
+            "deleted": 71
+          },
+          "shader": {
+            "created": 164,
+            "deleted": 164
+          },
+          "framebuffer": {
+            "created": 0,
+            "deleted": 0
+          },
+          "renderbuffer": {
+            "created": 0,
+            "deleted": 0
+          },
+          "vertexArray": {
+            "created": 177,
+            "deleted": 170
+          }
+        },
+        "sceneObjects": 19,
+        "groups": {
+          "AmbientLight": 0,
+          "DirectionalLight": 0,
+          "Group": 1,
+          "model-root": 2,
+          "section-visuals": 2,
+          "stencil-cap": 3,
+          "annotations": 0
+        },
+        "domNodes": 490,
+        "labelNodes": 0,
+        "models": 1
+      },
+      "after": {
+        "geometries": 2,
+        "textures": 2,
+        "programs": 6,
+        "glLive": {
+          "buffer": 4,
+          "texture": 2,
+          "program": 5,
+          "shader": 0,
+          "framebuffer": 0,
+          "renderbuffer": 0,
+          "vertexArray": 1
+        },
+        "glTotals": {
+          "buffer": {
+            "created": 158,
+            "deleted": 154
+          },
+          "texture": {
+            "created": 2,
+            "deleted": 0
+          },
+          "program": {
+            "created": 82,
+            "deleted": 77
+          },
+          "shader": {
+            "created": 164,
+            "deleted": 164
+          },
+          "framebuffer": {
+            "created": 0,
+            "deleted": 0
+          },
+          "renderbuffer": {
+            "created": 0,
+            "deleted": 0
+          },
+          "vertexArray": {
+            "created": 177,
+            "deleted": 176
+          }
+        },
+        "sceneObjects": 11,
+        "groups": {
+          "AmbientLight": 0,
+          "DirectionalLight": 0,
+          "Group": 1,
+          "model-root": 0,
+          "section-visuals": 0,
+          "stencil-cap": 0,
+          "annotations": 0
+        },
+        "domNodes": 329,
+        "labelNodes": 0,
+        "models": 0
+      },
+      "lodLevels": 3,
+      "scalarFields": 4,
+      "heapMB": 7.72,
+      "sparkBars": 36
+    }
+  ],
+  "heapGrowthMB": 0.63,
+  "failures": [],
+  "errors": []
+}
