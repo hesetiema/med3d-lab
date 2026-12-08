@@ -45,16 +45,25 @@ export async function parseMeshFile(file: File): Promise<ParsedMesh> {
     throw new MeshLoadError('文件内容为空');
   }
 
+  const payload = format === 'obj' ? await file.text() : await file.arrayBuffer();
+  return parseMeshBuffer(format, payload);
+}
+
+/**
+ * 纯内存网格解析 + 焊接（无 File/DOM 依赖，可在 Worker 内复用）。
+ */
+export function parseMeshBuffer(format: MeshFormat, payload: ArrayBuffer | string): ParsedMesh {
   const started = performance.now();
   const notes: string[] = [];
 
   let geometry: BufferGeometry;
   try {
     if (format === 'obj') {
-      const text = await file.text();
+      const text = typeof payload === 'string' ? payload : new TextDecoder().decode(payload);
       geometry = geometryFromObj(text);
     } else {
-      const buffer = await file.arrayBuffer();
+      const buffer =
+        payload instanceof ArrayBuffer ? payload : new TextEncoder().encode(payload).buffer;
       geometry =
         format === 'stl'
           ? new STLLoader().parse(buffer)

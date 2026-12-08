@@ -14,6 +14,7 @@ import {
 } from 'three';
 import type { PerspectiveCamera, Plane } from 'three';
 import { acceleratedRaycast, computeBoundsTree, disposeBoundsTree, SAH } from 'three-mesh-bvh';
+import { GenerateMeshBVHWorker } from 'three-mesh-bvh/worker';
 import { computeMeshStats } from '@/core/geometry/meshStats';
 import { computeNormals } from '@/core/mesh/normals';
 import { applyRigidTransform } from '@/core/mesh/transform';
@@ -151,6 +152,7 @@ export class ModelManager {
   private changeListeners = new Set<ModelChangeListener>();
   private selectedId: string | null = null;
   private selectionBox: Box3Helper | null = null;
+  private bvhWorker: GenerateMeshBVHWorker | null = null;
   private clippingPlanes: Plane[] = [];
   private shaderSettings: ShaderSettings | null = null;
   private readonly tmpVector = new Vector3();
@@ -175,11 +177,55 @@ export class ModelManager {
   }
 
   add(data: MeshData, options: AddModelOptions): ModelSummary {
-    const id = nextId();
     const scale = options.scaleToMm ?? 1;
     const meshData: MeshData = scale === 1 ? data : scaleMeshData(data, scale);
-
     const { geometry, bvhMs } = createGeometry(meshData);
+    return this.registerModelRecord(meshData, options, geometry, bvhMs);
+  }
+
+  /**
+   * 异步添加模型：优先在 Worker 线程构建 SAH BVH，避免大模型导入或重建时主线程卡顿。
+   */
+  async addAsync(data: MeshData, options: AddModelOptions): Promise<ModelSummary> {
+    const scale = options.scaleToMm ?? 1;
+    const meshData: MeshData = scale === 1 ? data : scaleMeshData(data, scale);
+    const { geometry, bvhMs } = await this.buildGeometryAsync(meshData);
+    return this.registerModelRecord(meshData, options, geometry, bvhMs);
+  }
+
+  private async buildGeometryAsync(
+    data: MeshData,
+  ): Promise<{ geometry: BufferGeometry; bvhMs: number }> {
+    const geometry = createDisplayGeometry(data);
+    const started = performance.now();
+    let builtAsync = false;
+
+    if (typeof Worker !== 'undefined') {
+      try {
+        if (!this.bvhWorker) this.bvhWorker = new GenerateMeshBVHWorker();
+        if (!this.bvhWorker.running) {
+          const bvh = await this.bvhWorker.generate(geometry, { strategy: SAH, targetLeafSize: 8 });
+          (geometry as BufferGeometry & { boundsTree?: unknown }).boundsTree = bvh;
+          builtAsync = true;
+        }
+      } catch {
+        // Worker 不可用或失败时回退同步构建
+      }
+    }
+
+    if (!builtAsync) {
+      geometry.computeBoundsTree({ strategy: SAH, targetLeafSize: 8 });
+    }
+    return { geometry, bvhMs: performance.now() - started };
+  }
+
+  private registerModelRecord(
+    meshData: MeshData,
+    options: AddModelOptions,
+    geometry: BufferGeometry,
+    bvhMs: number,
+  ): ModelSummary {
+    const id = nextId();
 
     const palette = KIND_PALETTE[options.kind];
     const material = new MeshStandardMaterial({
@@ -279,10 +325,39 @@ export class ModelManager {
     const record = this.records.get(id);
     if (!record) return null;
 
+    const { geometry, bvhMs } = createGeometry(data);
+    return this.applyReplacedGeometry(record, id, data, geometry, bvhMs);
+  }
+
+  /**
+   * 异步替换几何：优先在 Worker 线程构建 SAH BVH，避免高面数收尾冻结主线程；
+   * Worker 不可用或正在占用时自动回退同步构建。
+   */
+  async replaceGeometryAsync(id: string, data: MeshData): Promise<ModelSummary | null> {
+    const existing = this.records.get(id);
+    if (!existing) return null;
+
+    const { geometry, bvhMs } = await this.buildGeometryAsync(data);
+
+    const current = this.records.get(id);
+    if (!current) {
+      geometry.disposeBoundsTree();
+      geometry.dispose();
+      return null;
+    }
+    return this.applyReplacedGeometry(current, id, data, geometry, bvhMs);
+  }
+
+  private applyReplacedGeometry(
+    record: ModelRecord,
+    id: string,
+    data: MeshData,
+    geometry: BufferGeometry,
+    bvhMs: number,
+  ): ModelSummary {
     record.geometry.disposeBoundsTree();
     record.geometry.dispose();
 
-    const { geometry, bvhMs } = createGeometry(data);
     record.geometry = geometry;
     record.pickMesh.geometry = geometry;
     record.mesh.geometry = geometry;
@@ -587,6 +662,10 @@ export class ModelManager {
   dispose(): void {
     this.clear();
     this.changeListeners.clear();
+    if (this.bvhWorker) {
+      this.bvhWorker.dispose();
+      this.bvhWorker = null;
+    }
     if (this.selectionBox) {
       this.root.remove(this.selectionBox);
       this.selectionBox.geometry.dispose();

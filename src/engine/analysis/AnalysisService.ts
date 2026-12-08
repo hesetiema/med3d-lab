@@ -1,7 +1,7 @@
 import { DoubleSide, Ray, Vector3 } from 'three';
 import type { BufferGeometry } from 'three';
 import type { MeshBVH } from 'three-mesh-bvh';
-import { computeCurvature } from '@/core/geometry/curvature';
+import { computeCurvature, type CurvatureResult } from '@/core/geometry/curvature';
 import { computeVertexThickness, type CastFn } from '@/core/geometry/thickness';
 import { computeFieldStats } from '@/core/geometry/fieldStats';
 import type { MeshData } from '@/core/types';
@@ -42,20 +42,7 @@ export function analyzeModel(
 
   if (kind === 'curvature') {
     const curvature = computeCurvature(data);
-    const fields = [
-      toField('mean-curvature', '平均曲率 H', '1/mm', curvature.mean, curvature.valid),
-      toField('gaussian-curvature', '高斯曲率 K', '1/mm²', curvature.gaussian, curvature.valid),
-      toField('principal-k1', '最大主曲率 k₁', '1/mm', curvature.k1, curvature.valid),
-      toField('principal-k2', '最小主曲率 k₂', '1/mm', curvature.k2, curvature.valid),
-    ];
-    return {
-      kind,
-      fields,
-      ms: performance.now() - started,
-      rays: 0,
-      fallbacks: 0,
-      filled: curvature.valid.reduce((sum, v) => sum + (v === 1 ? 0 : 1), 0),
-    };
+    return curvatureToOutcome(curvature, performance.now() - started);
   }
 
   const curvature = computeCurvature(data);
@@ -85,6 +72,24 @@ export function analyzeModel(
     rays: field.rays,
     fallbacks: field.fallback.reduce((sum, v) => sum + (v === 1 ? 1 : 0), 0),
     filled: field.valid.reduce((sum, v) => sum + (v === 1 ? 0 : 1), 0),
+  };
+}
+
+/** 把核心层曲率结果打包为引擎 AnalysisOutcome（供主线程与 Worker 路径共用） */
+export function curvatureToOutcome(curvature: CurvatureResult, ms: number): AnalysisOutcome {
+  const fields = [
+    toField('mean-curvature', '平均曲率 H', '1/mm', curvature.mean, curvature.valid),
+    toField('gaussian-curvature', '高斯曲率 K', '1/mm²', curvature.gaussian, curvature.valid),
+    toField('principal-k1', '最大主曲率 k₁', '1/mm', curvature.k1, curvature.valid),
+    toField('principal-k2', '最小主曲率 k₂', '1/mm', curvature.k2, curvature.valid),
+  ];
+  return {
+    kind: 'curvature',
+    fields,
+    ms,
+    rays: 0,
+    fallbacks: 0,
+    filled: curvature.valid.reduce((sum: number, v: number) => sum + (v === 1 ? 0 : 1), 0),
   };
 }
 
