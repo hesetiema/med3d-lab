@@ -144,12 +144,15 @@
     <div class="block">
       <div class="block__head">
         <span>透明度混合 · 背面/正面双 pass</span>
-        <input type="checkbox" v-model="shader.twoPassTransparency" />
+        <input type="checkbox" v-model="shader.twoPassTransparency" :disabled="shader.oitEnabled" />
+      </div>
+      <div class="block__head" style="margin-top: 6px">
+        <span>多透明体 OIT（Weighted Blended）</span>
+        <input type="checkbox" v-model="shader.oitEnabled" />
       </div>
       <p class="hint">
-        关闭时走单 pass（three 的 forceSinglePass），半透明模型自身面片按索引序绘制，
-        嵌套处会"里层压住外层"；开启后背面/正面各用一个静态材质分两遍画，排序正确。
-        仅对闭合模型生效，代价是多一次 draw call。
+        双 pass 解决单个闭合模型自身面片排序；开启 Weighted Blended OIT 后，
+        多个半透明器官/植入物互相穿插时无需按距离排序即可正确混合。
       </p>
     </div>
 

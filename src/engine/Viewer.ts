@@ -12,6 +12,8 @@ import {
   Box3,
 } from 'three';
 import { CSS2DRenderer } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
+import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js';
+import type { Mesh, Object3D } from 'three';
 import { CameraRig } from './CameraRig';
 import { RenderScheduler } from './render/RenderScheduler';
 
@@ -57,6 +59,8 @@ export class Viewer {
 
   private readonly container: HTMLElement;
   private readonly resizeObserver: ResizeObserver;
+  private transformControls: TransformControls | null = null;
+  private transformCallback: ((pos: [number, number, number], rotYDeg: number) => void) | null = null;
   private frameHandlers = new Set<
     (deltaSeconds: number, rendered: boolean, rawFrameMs: number) => void
   >();
@@ -212,6 +216,49 @@ export class Viewer {
     this.sceneRenderer = renderer;
   }
 
+  get transformHelper(): Object3D | null {
+    return this.transformControls ? this.transformControls.getHelper() : null;
+  }
+
+  setTransformGizmo(
+    target: Mesh | null,
+    mode: 'translate' | 'rotate' | null,
+    onChange?: (pos: [number, number, number], rotYDeg: number) => void,
+  ): void {
+    this.transformCallback = onChange ?? null;
+    if (!target || !mode) {
+      if (this.transformControls) {
+        this.transformControls.detach();
+        this.transformControls.getHelper().visible = false;
+      }
+      this.requestRender();
+      return;
+    }
+
+    if (!this.transformControls) {
+      const tc = new TransformControls(this.camera, this.renderer.domElement);
+      tc.addEventListener('dragging-changed', (event) => {
+        this.rig.controls.enabled = !event.value;
+        this.requestRender();
+      });
+      tc.addEventListener('objectChange', () => {
+        const obj = tc.object;
+        if (obj && this.transformCallback) {
+          const rotYDeg = (obj.rotation.y * 180) / Math.PI;
+          this.transformCallback([obj.position.x, obj.position.y, obj.position.z], rotYDeg);
+        }
+        this.requestRender();
+      });
+      this.scene.add(tc.getHelper());
+      this.transformControls = tc;
+    }
+
+    this.transformControls.setMode(mode);
+    this.transformControls.attach(target);
+    this.transformControls.getHelper().visible = true;
+    this.requestRender();
+  }
+
   start(): void {
     if (this.rafId) return;
     this.lastTime = performance.now();
@@ -257,6 +304,12 @@ export class Viewer {
     this.resizeObserver.disconnect();
     this.frameHandlers.clear();
     this.resizeHandlers.clear();
+    if (this.transformControls) {
+      this.transformControls.detach();
+      this.scene.remove(this.transformControls.getHelper());
+      this.transformControls.dispose();
+      this.transformControls = null;
+    }
     this.rig.dispose();
     this.labelRenderer.domElement.remove();
     this.renderer.domElement.remove();

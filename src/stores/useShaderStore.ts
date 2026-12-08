@@ -29,6 +29,8 @@ export const useShaderStore = defineStore('shader', {
     edgeColor: '#37e0c8',
 
     twoPassTransparency: true,
+    /** 多透明体顺序无关透明（Weighted Blended OIT） */
+    oitEnabled: false,
 
     /** 截面填充方案：几何（轮廓三角化）/ stencil（双 pass 计数） */
     capMode: 'geometry' as CapMode,
@@ -62,7 +64,8 @@ export const useShaderStore = defineStore('shader', {
         (state.pseudoColor ? 1 : 0) +
         (state.fresnel ? 1 : 0) +
         (state.screenEdge ? 1 : 0) +
-        (state.twoPassTransparency ? 1 : 0)
+        (state.twoPassTransparency ? 1 : 0) +
+        (state.oitEnabled ? 1 : 0)
       );
     },
   },
@@ -86,6 +89,7 @@ export const useShaderStore = defineStore('shader', {
       this.edgeThreshold = 0.35;
       this.edgeStrength = 0.9;
       this.twoPassTransparency = true;
+      this.oitEnabled = false;
       this.capMode = 'geometry';
     },
   },
