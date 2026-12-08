@@ -61,9 +61,25 @@
             表面没有任何三角形相交，但存在完全包含关系——只判表面相交会漏掉这种情况。
           </p>
 
-          <button class="btn btn--sm" :disabled="busy" @click="runFull">
-            {{ busy ? '计算中…' : '完整分析（含体积）' }}
-          </button>
+          <div class="ops">
+            <button class="btn btn--sm" :disabled="busy" @click="runFull">
+              {{ busy ? '计算中…' : '完整分析（含体积）' }}
+            </button>
+            <button class="btn btn--sm" :disabled="busy" @click="runPenetration">
+              穿透深度热力图
+            </button>
+          </div>
+          <div v-if="penetration" class="stats">
+            <div class="stats__row">
+              <span>最大穿透深度（B→A）</span><b class="mono">{{ penetration.maxDepth.toFixed(2) }} mm</b>
+            </div>
+            <div class="stats__row">
+              <span>平均穿透深度</span><b class="mono">{{ penetration.meanDepth.toFixed(2) }} mm</b>
+            </div>
+            <div class="stats__row">
+              <span>穿透顶点数</span><b class="mono">{{ penetration.penetratingVertices }}</b>
+            </div>
+          </div>
         </template>
       </div>
 
@@ -90,13 +106,16 @@ import { computed, ref, watch } from 'vue';
 import { getEngine } from '@/app/engineBridge';
 import { useSceneStore } from '@/stores/useSceneStore';
 import type { BooleanOperation } from '@/boolean/csg';
-import type { InterferenceResult } from '@/boolean/interference';
+import type { InterferenceResult, PenetrationDepthResult } from '@/boolean/interference';
+import { useShaderStore } from '@/stores/useShaderStore';
 
 const scene = useSceneStore();
 
 const targetId = ref<string | null>(null);
 const fast = ref<InterferenceResult | null>(null);
 const full = ref<InterferenceResult | null>(null);
+const penetration = ref<PenetrationDepthResult | null>(null);
+const shader = useShaderStore();
 const busy = ref(false);
 const error = ref<string | null>(null);
 
@@ -160,22 +179,47 @@ function runFast(): void {
 watch(signature, () => {
   // 几何或变换变了，之前算出的体积与包含关系就失效了
   full.value = null;
+  penetration.value = null;
   scheduleFast();
 }, { immediate: true });
 
 watch([() => scene.selectedId, targetId], () => {
   full.value = null;
+  penetration.value = null;
   error.value = null;
 });
 
-function runFull(): void {
+async function runPenetration(): Promise<void> {
   const a = modelA.value;
   const b = targetId.value;
   if (!a || !b || busy.value) return;
   busy.value = true;
   error.value = null;
   try {
-    full.value = getEngine().checkInterference(a.id, b, false);
+    const res = await getEngine().analyzePenetrationAsync(b, a.id);
+    penetration.value = res;
+    shader.pseudoColor = true;
+    shader.rangeMode = 'auto';
+    shader.ramp = 'viridis';
+    scene.setMessage({
+      type: 'success',
+      text: `穿透深度分析完成：最大 ${res.maxDepth.toFixed(2)} mm（${res.ms.toFixed(0)} ms）`,
+    });
+  } catch (e) {
+    error.value = `穿透深度分析失败：${(e as Error).message}`;
+  } finally {
+    busy.value = false;
+  }
+}
+
+async function runFull(): Promise<void> {
+  const a = modelA.value;
+  const b = targetId.value;
+  if (!a || !b || busy.value) return;
+  busy.value = true;
+  error.value = null;
+  try {
+    full.value = await getEngine().checkInterferenceAsync(a.id, b);
   } catch (e) {
     error.value = `干涉分析失败：${(e as Error).message}`;
   } finally {
@@ -183,7 +227,7 @@ function runFull(): void {
   }
 }
 
-function run(operation: BooleanOperation): void {
+async function run(operation: BooleanOperation): Promise<void> {
   const a = modelA.value;
   const bId = targetId.value;
   const b = scene.models.find((m) => m.id === bId);
@@ -192,7 +236,7 @@ function run(operation: BooleanOperation): void {
   busy.value = true;
   error.value = null;
   try {
-    const outcome = getEngine().booleanModels(a.id, b.id, operation);
+    const outcome = await getEngine().booleanModelsAsync(a.id, b.id, operation);
     if (!outcome.ok || !outcome.summary) {
       error.value = outcome.reasons.join('；');
     } else {

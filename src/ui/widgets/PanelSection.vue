@@ -17,8 +17,8 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 
-defineProps<{ title: string }>();
-const collapsed = ref(false);
+const props = defineProps<{ title: string; defaultCollapsed?: boolean }>();
+const collapsed = ref(props.defaultCollapsed ?? false);
 </script>
 
 <style scoped>

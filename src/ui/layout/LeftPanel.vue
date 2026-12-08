@@ -1,19 +1,19 @@
 <template>
   <aside class="panel panel--left">
-    <PanelSection title="数据源">
-      <ImportPanel />
-    </PanelSection>
-    <PanelSection title="医学影像">
-      <template #actions>
-        <span v-if="imaging.volume" class="chip mono">{{ imaging.volume.format }}</span>
-      </template>
-      <ImagingPanel />
-    </PanelSection>
     <PanelSection title="模型树">
       <template #actions>
         <span class="chip mono">{{ scene.models.length }}</span>
       </template>
       <ModelTree />
+    </PanelSection>
+    <PanelSection title="导入模型">
+      <ImportPanel />
+    </PanelSection>
+    <PanelSection title="医学影像（DICOM / MPR）" :default-collapsed="imaging.mode !== 'imaging'">
+      <template #actions>
+        <span v-if="imaging.volume" class="chip mono">{{ imaging.volume.format }}</span>
+      </template>
+      <ImagingPanel />
     </PanelSection>
   </aside>
 </template>

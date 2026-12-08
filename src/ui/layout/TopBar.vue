@@ -1,6 +1,6 @@
 <template>
   <header class="bar">
-    <div class="brand">
+    <div class="brand" title="返回首页" @click="goHome">
       <div class="brand__mark">
         <span class="brand__glyph">M3</span>
       </div>
@@ -11,6 +11,14 @@
     </div>
 
     <div class="actions">
+      <button
+        v-if="showHomeBtn"
+        class="btn btn--home"
+        title="清空当前场景并返回初始首页"
+        @click="goHome"
+      >
+        ← 返回首页
+      </button>
       <div class="modes">
         <button
           class="mode"
@@ -47,12 +55,23 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
 import { getEngine } from '@/app/engineBridge';
+import { closeVolume } from '@/app/imagingService';
 import { useSceneStore } from '@/stores/useSceneStore';
 import { useImagingStore } from '@/stores/useImagingStore';
 
 const scene = useSceneStore();
 const imaging = useImagingStore();
+
+const showHomeBtn = computed(
+  () => scene.hasModels || imaging.mode === 'imaging' || scene.homeDismissed,
+);
+
+function goHome(): void {
+  closeVolume();
+  getEngine().clearScene();
+}
 
 function fit(): void {
   getEngine().fitView();
@@ -77,6 +96,11 @@ function reset(): void {
   display: flex;
   align-items: center;
   gap: 10px;
+  cursor: pointer;
+}
+.btn--home {
+  border-color: var(--accent-line);
+  color: var(--accent);
 }
 .brand__mark {
   display: grid;

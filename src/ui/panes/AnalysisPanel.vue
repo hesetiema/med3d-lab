@@ -74,14 +74,14 @@ function fmt(value: number): string {
   return value.toFixed(5);
 }
 
-function run(kind: AnalysisKind): void {
+async function run(kind: AnalysisKind): Promise<void> {
   const target = model.value;
   if (!target || busy.value) return;
 
   busy.value = true;
   error.value = null;
   try {
-    const outcome = getEngine().analyzeModel(target.id, kind);
+    const outcome = await getEngine().analyzeModelAsync(target.id, kind);
     last.value = outcome;
     // 曲率有符号、厚度无符号：默认色带跟着换，避免图一出来就是错的语义
     shader.pseudoColor = true;

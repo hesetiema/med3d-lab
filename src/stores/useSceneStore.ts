@@ -37,6 +37,8 @@ export const useSceneStore = defineStore('scene', {
     /** 最近一次导入的解析日志 */
     importLog: [] as string[],
     helpersVisible: true,
+    /** 是否手动关闭了空场景引导页 */
+    homeDismissed: false,
   }),
 
   getters: {
@@ -72,6 +74,9 @@ export const useSceneStore = defineStore('scene', {
     },
     toggleHelpers() {
       this.helpersVisible = !this.helpersVisible;
+    },
+    setHomeDismissed(dismissed: boolean) {
+      this.homeDismissed = dismissed;
     },
   },
 });

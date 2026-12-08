@@ -33,6 +33,19 @@
       解析 {{ model.parseMs.toFixed(1) }} ms · BVH {{ model.bvhMs.toFixed(1) }} ms
     </div>
 
+    <div class="decimate">
+      <div class="decimate__head">
+        <span>拓扑修复与平滑</span>
+        <span class="mono decimate__value">{{ opHint ?? '就绪' }}</span>
+      </div>
+      <div class="decimate__actions">
+        <button class="btn btn--sm" :disabled="busy" @click="runRepair">一键修复</button>
+        <button class="btn btn--sm" :disabled="busy" @click="runSmooth('taubin')">Taubin 平滑</button>
+        <button class="btn btn--sm" :disabled="busy" @click="runSmooth('laplacian')">Laplacian</button>
+      </div>
+      <p v-if="opReport" class="decimate__result mono">{{ opReport }}</p>
+    </div>
+
     <div v-if="model.stats.triangleCount >= 200" class="decimate">
       <div class="decimate__head">
         <span>网格简化（QEM）</span>
@@ -58,6 +71,18 @@
       <p class="decimate__hint">
         简化后自动重建 BVH，拾取、剖切与统计同步更新；体积变化用于判断是否已伤到形状。
       </p>
+    </div>
+
+    <div class="decimate">
+      <div class="decimate__head">
+        <span>3D 交互 Gizmo</span>
+        <span class="mono decimate__value">{{ gizmo === 'off' ? '已关闭' : gizmo === 'translate' ? '平移' : '旋转' }}</span>
+      </div>
+      <div class="decimate__actions">
+        <button class="btn btn--sm" :class="{ 'btn--primary': gizmo === 'off' }" @click="setGizmo('off')">关闭</button>
+        <button class="btn btn--sm" :class="{ 'btn--primary': gizmo === 'translate' }" @click="setGizmo('translate')">平移</button>
+        <button class="btn btn--sm" :class="{ 'btn--primary': gizmo === 'rotate' }" @click="setGizmo('rotate')">旋转</button>
+      </div>
     </div>
 
     <SliderRow
@@ -112,12 +137,22 @@ const progress = ref<number | null>(null);
 const last = ref<{ before: number; after: number; ms: number; volumeDelta: number | null } | null>(
   null,
 );
+const opHint = ref<string | null>(null);
+const opReport = ref<string | null>(null);
+const gizmo = ref<'off' | 'translate' | 'rotate'>('off');
+
+function setGizmo(mode: 'off' | 'translate' | 'rotate'): void {
+  gizmo.value = mode;
+  getEngine().setGizmoMode(mode);
+}
 
 watch(
   () => model.value?.id,
   () => {
     last.value = null;
     progress.value = null;
+    opHint.value = null;
+    opReport.value = null;
   },
 );
 
@@ -132,6 +167,50 @@ function setOpacity(value: number): void {
 
 function setTransform(x: number, z: number, rotationY: number): void {
   if (model.value) getEngine().setTransform(model.value.id, [x, 0, z], rotationY);
+}
+
+async function runRepair(): Promise<void> {
+  const target = model.value;
+  if (!target || busy.value) return;
+  busy.value = true;
+  try {
+    const res = await getEngine().repairModelAsync(target.id);
+    opHint.value = `${res.ms.toFixed(0)} ms (${res.mode === 'worker' ? 'Worker' : '同步'})`;
+    opReport.value = `焊接 ${res.report.mergedVertices} · 退化 ${res.report.removedDegenerates} · 翻转 ${res.report.flippedTriangles} · 补洞 ${res.report.filledHoles} · 开放边 ${res.before.openEdges}→${res.after.openEdges}`;
+    scene.setMessage({
+      type: 'success',
+      text: `拓扑修复完成：开放边 ${res.before.openEdges} → ${res.after.openEdges}（${res.ms.toFixed(0)} ms）`,
+    });
+  } catch (error) {
+    scene.setMessage({ type: 'error', text: `修复失败：${(error as Error).message}` });
+  } finally {
+    busy.value = false;
+  }
+}
+
+async function runSmooth(mode: 'laplacian' | 'taubin'): Promise<void> {
+  const target = model.value;
+  if (!target || busy.value) return;
+  busy.value = true;
+  const volBefore = target.stats.volume;
+  try {
+    const res = await getEngine().smoothModelAsync(target.id, mode, 5);
+    const volAfter = res.summary.stats.volume;
+    const volStr =
+      volBefore !== null && volAfter !== null
+        ? ` · 体积 ${(volAfter / volBefore - 1) * 100 >= 0 ? '+' : ''}${(((volAfter / volBefore) - 1) * 100).toFixed(2)}%`
+        : '';
+    opHint.value = `${mode === 'taubin' ? 'Taubin' : 'Laplacian'} · ${res.ms.toFixed(0)} ms (${res.execMode === 'worker' ? 'Worker' : '同步'})`;
+    opReport.value = `最大位移 ${res.maxDisplacement.toFixed(3)} mm${volStr}`;
+    scene.setMessage({
+      type: 'success',
+      text: `${mode === 'taubin' ? 'Taubin 保体积平滑' : 'Laplacian 平滑'}完成（${res.ms.toFixed(0)} ms）`,
+    });
+  } catch (error) {
+    scene.setMessage({ type: 'error', text: `平滑失败：${(error as Error).message}` });
+  } finally {
+    busy.value = false;
+  }
 }
 
 async function run(ratio: number): Promise<void> {

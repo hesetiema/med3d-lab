@@ -1,18 +1,5 @@
 <template>
   <div class="import">
-    <div class="import__samples">
-      <button
-        v-for="sample in samples"
-        :key="sample.id"
-        class="sample"
-        :title="sample.note"
-        @click="onSample(sample.id)"
-      >
-        <span class="sample__name">{{ sample.name }}</span>
-        <span class="sample__note">{{ sample.note }}</span>
-      </button>
-    </div>
-
     <div
       class="dropzone"
       :class="{ 'dropzone--over': dragging }"
@@ -29,20 +16,36 @@
         hidden
         @change="onChange"
       />
-      <span class="dropzone__icon">＋</span>
-      <span class="dropzone__title">导入 STL / OBJ / PLY</span>
-      <span class="dropzone__hint">点击选择或拖拽文件到此处，数据仅在本地解析</span>
+      <span class="dropzone__title">＋ 导入 STL / OBJ / PLY</span>
+      <span class="dropzone__hint">点击或拖拽文件 · 本地解析</span>
     </div>
 
-    <label class="kind">
-      <span>导入为</span>
-      <select v-model="kind">
-        <option value="bone">骨骼</option>
-        <option value="implant">植入物</option>
-        <option value="phantom">测试体模</option>
-        <option value="other">其他</option>
-      </select>
-    </label>
+    <div class="row">
+      <label class="kind">
+        <span>类型</span>
+        <select v-model="kind">
+          <option value="bone">骨骼</option>
+          <option value="implant">植入物</option>
+          <option value="phantom">测试体模</option>
+          <option value="other">其他</option>
+        </select>
+      </label>
+      <button class="btn btn--sm" @click="showSamples = !showSamples">
+        {{ showSamples ? '收起样本' : `内置样本 (${samples.length})` }}
+      </button>
+    </div>
+
+    <div v-show="showSamples" class="import__samples">
+      <button
+        v-for="sample in samples"
+        :key="sample.id"
+        class="sample"
+        :title="sample.note"
+        @click="onSample(sample.id)"
+      >
+        <span class="sample__name">{{ sample.name }}</span>
+      </button>
+    </div>
 
     <ul v-if="scene.importLog.length" class="log mono">
       <li v-for="(line, i) in scene.importLog" :key="i">{{ line }}</li>
@@ -61,6 +64,7 @@ const samples = SAMPLES;
 const kind = ref<ModelKind>('bone');
 const fileInput = ref<HTMLInputElement | null>(null);
 const dragging = ref(false);
+const showSamples = ref(false);
 
 function onSample(id: string): void {
   getEngine().loadSample(id);
@@ -84,12 +88,18 @@ function onDrop(event: DragEvent): void {
 .import {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
 }
 .import__samples {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 5px;
+  gap: 4px;
 }
 .sample {
   display: flex;

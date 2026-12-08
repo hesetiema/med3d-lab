@@ -1,4 +1,5 @@
 import { watch } from 'vue';
+import type { Object3D } from 'three';
 import { Viewer } from '@/engine/Viewer';
 import { ModelManager } from '@/engine/ModelManager';
 import { Picker } from '@/engine/picking/Picker';
@@ -8,19 +9,44 @@ import { ClippingController } from '@/engine/clipping/ClippingController';
 import { SectionOutline } from '@/engine/clipping/SectionOutline';
 import { StencilCap } from '@/engine/clipping/StencilCap';
 import { EdgePass } from '@/engine/post/EdgePass';
-import { analyzeModel, type AnalysisKind, type AnalysisOutcome } from '@/engine/analysis/AnalysisService';
+import { OitPass } from '@/engine/post/OitPass';
+import {
+  analyzeModel,
+  curvatureToOutcome,
+  type AnalysisKind,
+  type AnalysisOutcome,
+} from '@/engine/analysis/AnalysisService';
 import { Annotations } from '@/engine/annotations/Annotations';
 import { StatsCollector, readGpuInfo } from '@/engine/StatsCollector';
 import { disposeRampTextures } from '@/engine/materials/medicalShader';
 import type { ModelKind, ModelSummary } from '@/engine/types';
 import type { MeshData } from '@/core/types';
 import type { DecimateResult } from '@/core/mesh/decimate';
-import { decimateMesh, type TaskMode } from '@/app/meshTasks';
+import { laplacianSmooth, taubinSmooth } from '@/core/mesh/laplacian';
+import { maxPositionDiff } from '@/core/mesh/adjacency';
+import { repairMesh, type RepairResult } from '@/core/mesh/repair';
+import { probeWebGpu, smoothMeshWebGpu } from '@/gpu/webgpuSmooth';
+import {
+  analyzeInterferenceAsync,
+  booleanOperateAsync,
+  computePenetrationDepthAsync,
+  curvatureAsync,
+  decimateMesh,
+  parseMeshFileAsync,
+  repairMeshAsync,
+  smoothMeshAsync,
+  type TaskMode,
+} from '@/app/meshTasks';
 import { booleanOperate, type BooleanOperation } from '@/boolean/csg';
-import { analyzeInterference, detectSurfaceIntersection } from '@/boolean/interference';
-import type { InterferenceResult } from '@/boolean/interference';
+import {
+  analyzeInterference,
+  computePenetrationDepth,
+  detectSurfaceIntersection,
+  type InterferenceResult,
+  type PenetrationDepthResult,
+} from '@/boolean/interference';
 import { findSample, SAMPLES, createHighPolySphere } from '@/io/samples/procedural';
-import { MeshLoadError, parseMeshFile } from '@/io/loaders/createLoader';
+import { MeshLoadError } from '@/io/loaders/createLoader';
 import {
   buildExportFileName,
   MeshExportError,
@@ -40,6 +66,8 @@ const SAMPLE_KIND: Record<string, ModelKind> = {
   'sphere-50': 'phantom',
   'cylinder-30x120': 'phantom',
   implant: 'implant',
+  'k-wire': 'implant',
+  'bone-plate': 'implant',
   'flawed-box': 'phantom',
 };
 
@@ -60,21 +88,62 @@ export interface EngineBridge {
   loadFiles(files: File[], kind: ModelKind): Promise<void>;
   /** 影像重建结果直接进工作台，复用全部 P0 能力 */
   addMesh(data: MeshData, options: AddMeshOptions): ModelSummary;
+  addMeshAsync(data: MeshData, options: AddMeshOptions): Promise<ModelSummary>;
+  /** 一键载入术前规划演示场景（骨骼剖切 + 植入螺钉 + 3D Gizmo） */
+  loadSurgicalPlanningShowcase(): void;
+  /** 清空当前场景与状态，返回初始首页 */
+  clearScene(): void;
   /** QEM 减面：算完直接在原地替换几何并重建 BVH */
   decimateModel(
     id: string,
     ratio: number,
     onProgress?: (ratio: number) => void,
   ): Promise<DecimateResult & { summary: ModelSummary; mode: TaskMode; applyMs: number }>;
+  /** 一键拓扑自动修复（焊接/去退化/去孤立/统一绕向/轻量补洞） */
+  repairModel(id: string): RepairResult & { summary: ModelSummary; ms: number };
+  repairModelAsync(id: string): Promise<RepairResult & { summary: ModelSummary; ms: number; mode: TaskMode }>;
+  /** 网格平滑（均匀 Laplacian 或 Taubin 保体积平滑） */
+  smoothModel(
+    id: string,
+    mode: 'laplacian' | 'taubin',
+    iterations?: number,
+  ): { summary: ModelSummary; ms: number; maxDisplacement: number };
+  smoothModelAsync(
+    id: string,
+    mode: 'laplacian' | 'taubin',
+    iterations?: number,
+  ): Promise<{ summary: ModelSummary; ms: number; maxDisplacement: number; execMode: TaskMode }>;
   removeModel(id: string): void;
   /** 实体切割：对两个模型做布尔运算，结果作为新模型加入，原模型隐藏 */
   booleanModels(aId: string, bId: string, operation: BooleanOperation): BooleanOutcome;
+  booleanModelsAsync(aId: string, bId: string, operation: BooleanOperation): Promise<BooleanOutcome>;
   /** 干涉检测：surfaceOnly 为 true 时只判表面相交（可实时调用），否则补齐包含关系与体积 */
   checkInterference(aId: string, bId: string, surfaceOnly: boolean): InterferenceResult;
+  checkInterferenceAsync(aId: string, bId: string): Promise<InterferenceResult>;
+  /** 逐顶点穿透深度（target 相对于 reference），并挂为伪彩标量场 */
+  analyzePenetration(targetId: string, refId: string): PenetrationDepthResult;
+  analyzePenetrationAsync(targetId: string, refId: string): Promise<PenetrationDepthResult>;
+  /** 设置 3D 变换 Gizmo 模式（挂载到当前选中模型） */
+  setGizmoMode(mode: 'off' | 'translate' | 'rotate'): void;
+  /** 主线程 TS / Worker / WebGPU (WGSL) Taubin 平滑三方耗时与数值一致性对照 */
+  benchmarkWebGpuSmooth(iterations?: number): Promise<{
+    triangles: number;
+    vertices: number;
+    iterations: number;
+    cpuMs: number;
+    workerMs: number;
+    workerMode: TaskMode;
+    webgpuAvailable: boolean;
+    adapterLabel: string;
+    gpuMs: number | null;
+    gpuTotalMs: number | null;
+    maxDiffMm: number | null;
+  }>;
   /** 切换用于伪彩的顶点标量场；null 关闭伪彩 */
   setActiveScalar(id: string, name: string | null): boolean;
   /** 计算曲率或厚度场，并自动挂到模型上（第一个字段同时激活为伪彩标量） */
   analyzeModel(id: string, kind: AnalysisKind): AnalysisOutcome;
+  analyzeModelAsync(id: string, kind: AnalysisKind): Promise<AnalysisOutcome & { mode: TaskMode }>;
   /** 在 Worker 里生成 LOD 档位（50% / 25%），生成后按相机距离自动切换 */
   buildLod(id: string): Promise<LodBuildResult>;
   setLodEnabled(id: string, enabled: boolean): void;
@@ -155,6 +224,7 @@ export function mountEngine(container: HTMLElement): EngineBridge {
   const outline = new SectionOutline(models, clipping);
   const stencilCap = new StencilCap(models);
   const edgePass = new EdgePass(viewer.renderer);
+  const oitPass = new OitPass(viewer.renderer);
   const annotations = new Annotations();
   const stats = new StatsCollector(viewer.renderer);
 
@@ -185,21 +255,37 @@ export function mountEngine(container: HTMLElement): EngineBridge {
     const stats = stencilCap.update(clipping.plane);
     shaderStore.setCapStats(stats.models, stats.skipped);
     edgePass.setClippingPlanes(clipping.current.enabled ? [clipping.plane] : []);
+    oitPass.setClippingPlanes(clipping.current.enabled ? [clipping.plane] : []);
     viewer.requestRender();
   }
 
-  /** 屏幕空间描边：主画面照常渲染，再叠加一层半透明描边 */
+  /** 屏幕空间描边与 OIT 组合管线 */
   function applyRenderPipeline(): void {
-    if (!shaderStore.screenEdge) {
+    const useEdge = shaderStore.screenEdge;
+    const useOit = shaderStore.oitEnabled;
+    if (!useEdge && !useOit) {
       viewer.setSceneRenderer(null);
       viewer.requestRender();
       return;
     }
     const hide = [viewer.helpers, outline.group, stencilCap.group, annotations.group];
     viewer.setSceneRenderer((renderer, sceneGraph, camera) => {
-      renderer.render(sceneGraph, camera);
-      const helper = models.selectionHelper;
-      edgePass.render(sceneGraph, camera, helper ? [...hide, helper] : hide);
+      if (useOit) {
+        const transparentMeshes = models
+          .getMeshes()
+          .filter((m) => m.visible && (m.material as { opacity?: number }).opacity! < 0.99);
+        oitPass.render(sceneGraph, camera, transparentMeshes);
+      } else {
+        renderer.render(sceneGraph, camera);
+      }
+      if (useEdge) {
+        const helper = models.selectionHelper;
+        const gizmo = viewer.transformHelper;
+        const hidden: Object3D[] = [...hide];
+        if (helper) hidden.push(helper);
+        if (gizmo) hidden.push(gizmo);
+        edgePass.render(sceneGraph, camera, hidden);
+      }
     });
     viewer.requestRender();
   }
@@ -207,6 +293,7 @@ export function mountEngine(container: HTMLElement): EngineBridge {
   const stopResize = viewer.onResize((width, height) => {
     const ratio = rendererPixelRatio(viewer);
     edgePass.setSize(width * ratio, height * ratio);
+    oitPass.setSize(width * ratio, height * ratio);
   });
 
   /**
@@ -324,6 +411,13 @@ export function mountEngine(container: HTMLElement): EngineBridge {
     },
   );
 
+  const stopWatchOit = watch(
+    () => shaderStore.oitEnabled,
+    () => {
+      applyRenderPipeline();
+    },
+  );
+
   function syncModels(): void {
     scene.setModels(models.list());
     viewer.requestRender();
@@ -425,8 +519,8 @@ export function mountEngine(container: HTMLElement): EngineBridge {
 
     for (const file of files) {
       try {
-        const parsed = await parseMeshFile(file);
-        const summary = models.add(parsed.data, {
+        const parsed = await parseMeshFileAsync(file);
+        const summary = await models.addAsync(parsed.data, {
           name: file.name,
           kind,
           format: parsed.format.toUpperCase(),
@@ -458,6 +552,68 @@ export function mountEngine(container: HTMLElement): EngineBridge {
     return summary;
   }
 
+  async function addMeshAsync(data: MeshData, options: AddMeshOptions): Promise<ModelSummary> {
+    const summary = await models.addAsync(data, options);
+    afterModelChange();
+    scene.select(summary.id);
+    return summary;
+  }
+
+  function loadSurgicalPlanningShowcase(): void {
+    const boneSample = findSample('sphere-50');
+    const implantSample = findSample('implant');
+    if (!boneSample || !implantSample) return;
+
+    const bone = models.add(boneSample.create(), {
+      name: '骨骼参考（球体 R50mm）',
+      kind: 'bone',
+      format: 'Procedural',
+      source: 'sample',
+      parseMs: 0,
+    });
+    models.setOpacity(bone.id, 0.72);
+
+    const screw = models.add(implantSample.create(), {
+      name: '植入物（螺钉 R4×60mm）',
+      kind: 'implant',
+      format: 'Procedural',
+      source: 'sample',
+      parseMs: 0,
+    });
+    models.setPosition(screw.id, 18, 0, 12);
+    models.setRotationY(screw.id, 25);
+
+    clipStore.enabled = true;
+    clipStore.offset = 0;
+
+    models.select(screw.id);
+    scene.select(screw.id);
+    setGizmoMode('translate');
+    afterModelChange();
+    scene.setMessage({
+      type: 'success',
+      text: '已载入术前规划示例：拖动 3D 坐标轴调整植入物，右侧实时查看截面与干涉',
+    });
+  }
+
+  function clearScene(): void {
+    setGizmoMode('off');
+    models.clear();
+    tool.clearAnnotations();
+    tool.setTool('orbit');
+    clipStore.enabled = false;
+    clipStore.offset = 0;
+    shaderStore.reset();
+    scene.select(null);
+    scene.setImportLog([]);
+    scene.setMessage(null);
+    scene.setHomeDismissed(false);
+    syncModels();
+    refreshStencilCap();
+    scheduleSection();
+    resetView();
+  }
+
   async function decimateModel(
     id: string,
     ratio: number,
@@ -477,7 +633,7 @@ export function mountEngine(container: HTMLElement): EngineBridge {
     }
 
     const applyStart = performance.now();
-    const summary = models.replaceGeometry(id, result.data);
+    const summary = await models.replaceGeometryAsync(id, result.data);
     const applyMs = performance.now() - applyStart;
     if (!summary) throw new Error('模型在简化过程中被删除');
 
@@ -487,6 +643,75 @@ export function mountEngine(container: HTMLElement): EngineBridge {
     if (!box.isEmpty()) viewer.fitToBox(box);
     scheduleSection();
     return { ...result, summary, applyMs };
+  }
+
+  function repairModel(id: string): RepairResult & { summary: ModelSummary; ms: number } {
+    const data = models.getMeshData(id);
+    if (!data) throw new Error('模型不存在或已被删除');
+
+    const t0 = performance.now();
+    const res = repairMesh(data);
+    const summary = models.replaceGeometry(id, res.mesh);
+    if (!summary) throw new Error('模型在修复过程中被删除');
+    const ms = performance.now() - t0;
+
+    afterModelChange();
+    return { ...res, summary, ms };
+  }
+
+  function smoothModel(
+    id: string,
+    mode: 'laplacian' | 'taubin',
+    iterations = 5,
+  ): { summary: ModelSummary; ms: number; maxDisplacement: number } {
+    const data = models.getMeshData(id);
+    if (!data) throw new Error('模型不存在或已被删除');
+
+    const t0 = performance.now();
+    const res =
+      mode === 'taubin'
+        ? taubinSmooth(data, { iterations, lambda: 0.5 })
+        : laplacianSmooth(data, { iterations, lambda: 0.3 });
+    const summary = models.replaceGeometry(id, res.mesh);
+    if (!summary) throw new Error('模型在平滑过程中被删除');
+    const ms = performance.now() - t0;
+
+    afterModelChange();
+    return { summary, ms, maxDisplacement: res.maxDisplacement };
+  }
+
+  async function repairModelAsync(
+    id: string,
+  ): Promise<RepairResult & { summary: ModelSummary; ms: number; mode: TaskMode }> {
+    const data = models.getMeshData(id);
+    if (!data) throw new Error('模型不存在或已被删除');
+
+    const t0 = performance.now();
+    const res = await repairMeshAsync(data);
+    const summary = await models.replaceGeometryAsync(id, res.mesh);
+    if (!summary) throw new Error('模型在修复过程中被删除');
+    const ms = performance.now() - t0;
+
+    afterModelChange();
+    return { ...res, summary, ms };
+  }
+
+  async function smoothModelAsync(
+    id: string,
+    mode: 'laplacian' | 'taubin',
+    iterations = 5,
+  ): Promise<{ summary: ModelSummary; ms: number; maxDisplacement: number; execMode: TaskMode }> {
+    const data = models.getMeshData(id);
+    if (!data) throw new Error('模型不存在或已被删除');
+
+    const t0 = performance.now();
+    const res = await smoothMeshAsync(data, mode, iterations);
+    const summary = await models.replaceGeometryAsync(id, res.mesh);
+    if (!summary) throw new Error('模型在平滑过程中被删除');
+    const ms = performance.now() - t0;
+
+    afterModelChange();
+    return { summary, ms, maxDisplacement: res.maxDisplacement, execMode: res.execMode };
   }
 
   function afterModelChange(): void {
@@ -506,8 +731,88 @@ export function mountEngine(container: HTMLElement): EngineBridge {
   function selectModel(id: string | null): void {
     models.select(id);
     scene.select(id);
+    refreshGizmo();
     scheduleSection();
     viewer.requestRender();
+  }
+
+  let gizmoMode: 'off' | 'translate' | 'rotate' = 'off';
+
+  function refreshGizmo(): void {
+    if (gizmoMode === 'off') {
+      viewer.setTransformGizmo(null, null);
+      return;
+    }
+    const selectedId = models.getSelectedId();
+    const record = selectedId ? models.get(selectedId) : undefined;
+    if (!record || !record.visible) {
+      viewer.setTransformGizmo(null, null);
+      return;
+    }
+    viewer.setTransformGizmo(record.mesh, gizmoMode, (pos, rotYDeg) => {
+      models.setPosition(record.id, pos[0], pos[1], pos[2]);
+      models.setRotationY(record.id, rotYDeg);
+      syncModels();
+      scheduleSection();
+    });
+  }
+
+  function setGizmoMode(mode: 'off' | 'translate' | 'rotate'): void {
+    gizmoMode = mode;
+    refreshGizmo();
+  }
+
+  async function benchmarkWebGpuSmooth(iterations = 10) {
+    const selectedId = models.getSelectedId();
+    const selectedData = selectedId ? models.getMeshData(selectedId) : undefined;
+    const data =
+      selectedData && (selectedData.index ? selectedData.index.length / 3 : selectedData.position.length / 9) >= 5000
+        ? selectedData
+        : createHighPolySphere(100_000);
+
+    const vertices = Math.floor(data.position.length / 3);
+    const triangles = data.index ? Math.floor(data.index.length / 3) : Math.floor(vertices / 3);
+
+    const tCpu = performance.now();
+    const cpuRes = taubinSmooth(data, { iterations, lambda: 0.5 });
+    const cpuMs = performance.now() - tCpu;
+
+    const tWorker = performance.now();
+    const workerRes = await smoothMeshAsync(data, 'taubin', iterations);
+    const workerMs = performance.now() - tWorker;
+
+    const probe = await probeWebGpu();
+    if (!probe.available) {
+      return {
+        triangles,
+        vertices,
+        iterations,
+        cpuMs,
+        workerMs,
+        workerMode: workerRes.execMode,
+        webgpuAvailable: false,
+        adapterLabel: probe.adapterLabel,
+        gpuMs: null,
+        gpuTotalMs: null,
+        maxDiffMm: null,
+      };
+    }
+
+    const gpuRes = await smoothMeshWebGpu(data, 'taubin', iterations, { lambda: 0.5 });
+    const maxDiffMm = maxPositionDiff(cpuRes.mesh.position, gpuRes.mesh.position);
+    return {
+      triangles,
+      vertices,
+      iterations,
+      cpuMs,
+      workerMs,
+      workerMode: workerRes.execMode,
+      webgpuAvailable: true,
+      adapterLabel: gpuRes.adapterLabel,
+      gpuMs: gpuRes.gpuMs,
+      gpuTotalMs: gpuRes.totalMs,
+      maxDiffMm,
+    };
   }
 
   function setVisible(id: string, visible: boolean): void {
@@ -547,6 +852,24 @@ export function mountEngine(container: HTMLElement): EngineBridge {
     models.setActiveScalar(id, outcome.fields[0].name);
     syncModels();
     return outcome;
+  }
+
+  async function runAnalysisAsync(
+    id: string,
+    kind: AnalysisKind,
+  ): Promise<AnalysisOutcome & { mode: TaskMode }> {
+    if (kind === 'thickness') {
+      return { ...runAnalysis(id, 'thickness'), mode: 'sync' };
+    }
+    const record = models.get(id);
+    if (!record) throw new Error('模型不存在或已被删除');
+    const t0 = performance.now();
+    const curvature = await curvatureAsync(record.data);
+    const outcome = curvatureToOutcome(curvature, performance.now() - t0);
+    for (const field of outcome.fields) models.setScalarField(id, field);
+    models.setActiveScalar(id, outcome.fields[0].name);
+    syncModels();
+    return { ...outcome, mode: curvature.mode };
   }
 
   /** LOD 档位比例：每档都从**原始网格**减面，而不是逐级减，形状保持得更好 */
@@ -667,6 +990,58 @@ export function mountEngine(container: HTMLElement): EngineBridge {
     };
   }
 
+  async function booleanModelsAsync(
+    aId: string,
+    bId: string,
+    operation: BooleanOperation,
+  ): Promise<BooleanOutcome> {
+    const empty = (reasons: string[], ms = 0): BooleanOutcome => ({
+      ok: false,
+      reasons,
+      summary: null,
+      triangles: 0,
+      openEdges: 0,
+      ms,
+    });
+
+    const a = models.summary(aId);
+    const b = models.summary(bId);
+    if (!a || !b) return empty(['模型不存在或已被删除']);
+    if (aId === bId) return empty(['需要选择两个不同的模型']);
+
+    const dataA = models.getWorldMeshData(aId);
+    const dataB = models.getWorldMeshData(bId);
+    if (!dataA || !dataB) return empty(['模型几何数据不可用']);
+
+    const result = await booleanOperateAsync(dataA, dataB, operation, [a.name, b.name]);
+    if (!result.ok || !result.data) return empty(result.reasons, result.ms);
+    if (result.triangles === 0) {
+      return empty([`${OPERATION_LABEL[operation]}结果为空：两个模型在该运算下没有公共体积`], result.ms);
+    }
+
+    const summary = await models.addAsync(result.data, {
+      name: `${a.name} ${OPERATION_SYMBOL[operation]} ${b.name}`,
+      kind: a.kind,
+      format: 'CSG',
+      source: 'boolean',
+      parseMs: result.ms,
+    });
+
+    models.setVisible(aId, false);
+    models.setVisible(bId, false);
+
+    afterModelChange();
+    scene.select(summary.id);
+    return {
+      ok: true,
+      reasons: [],
+      summary,
+      triangles: result.triangles,
+      openEdges: result.openEdges,
+      ms: result.ms,
+    };
+  }
+
   function checkInterference(aId: string, bId: string, surfaceOnly: boolean): InterferenceResult {
     const a = models.summary(aId);
     const b = models.summary(bId);
@@ -691,6 +1066,70 @@ export function mountEngine(container: HTMLElement): EngineBridge {
       };
     }
     return analyzeInterference(dataA, dataB, { labels: [a.name, b.name] });
+  }
+
+  async function checkInterferenceAsync(aId: string, bId: string): Promise<InterferenceResult> {
+    const a = models.summary(aId);
+    const b = models.summary(bId);
+    if (!a || !b) throw new Error('模型不存在或已被删除');
+    if (aId === bId) throw new Error('需要选择两个不同的模型');
+
+    const dataA = models.getWorldMeshData(aId);
+    const dataB = models.getWorldMeshData(bId);
+    if (!dataA || !dataB) throw new Error('模型几何数据不可用');
+
+    return analyzeInterferenceAsync(dataA, dataB, [a.name, b.name]);
+  }
+
+  function analyzePenetration(targetId: string, refId: string): PenetrationDepthResult {
+    const target = models.summary(targetId);
+    const ref = models.summary(refId);
+    if (!target || !ref) throw new Error('模型不存在或已被删除');
+    if (targetId === refId) throw new Error('需要选择两个不同的模型');
+
+    const dataTarget = models.getWorldMeshData(targetId);
+    const dataRef = models.getWorldMeshData(refId);
+    if (!dataTarget || !dataRef) throw new Error('模型几何数据不可用');
+
+    const res = computePenetrationDepth(dataTarget, dataRef);
+    models.setScalarField(targetId, {
+      name: 'penetration-depth',
+      label: '穿透深度',
+      unit: 'mm',
+      values: res.depths,
+      min: 0,
+      max: Math.max(res.maxDepth, 1e-3),
+    });
+    models.setActiveScalar(targetId, 'penetration-depth');
+    syncModels();
+    return res;
+  }
+
+  async function analyzePenetrationAsync(
+    targetId: string,
+    refId: string,
+  ): Promise<PenetrationDepthResult> {
+    const target = models.summary(targetId);
+    const ref = models.summary(refId);
+    if (!target || !ref) throw new Error('模型不存在或已被删除');
+    if (targetId === refId) throw new Error('需要选择两个不同的模型');
+
+    const dataTarget = models.getWorldMeshData(targetId);
+    const dataRef = models.getWorldMeshData(refId);
+    if (!dataTarget || !dataRef) throw new Error('模型几何数据不可用');
+
+    const res = await computePenetrationDepthAsync(dataTarget, dataRef);
+    models.setScalarField(targetId, {
+      name: 'penetration-depth',
+      label: '穿透深度',
+      unit: 'mm',
+      values: res.depths,
+      min: 0,
+      max: Math.max(res.maxDepth, 1e-3),
+    });
+    models.setActiveScalar(targetId, 'penetration-depth');
+    syncModels();
+    return res;
   }
 
   function exportModel(
@@ -775,12 +1214,26 @@ export function mountEngine(container: HTMLElement): EngineBridge {
     loadSample,
     loadFiles,
     addMesh,
+    addMeshAsync,
+    loadSurgicalPlanningShowcase,
+    clearScene,
     decimateModel,
+    repairModel,
+    repairModelAsync,
+    smoothModel,
+    smoothModelAsync,
     removeModel,
     booleanModels,
+    booleanModelsAsync,
     checkInterference,
+    checkInterferenceAsync,
+    analyzePenetration,
+    analyzePenetrationAsync,
+    setGizmoMode,
+    benchmarkWebGpuSmooth,
     setActiveScalar,
     analyzeModel: runAnalysis,
+    analyzeModelAsync: runAnalysisAsync,
     buildLod,
     setLodEnabled,
     clearLod,
@@ -805,6 +1258,7 @@ export function mountEngine(container: HTMLElement): EngineBridge {
       stopWatchMode();
       stopWatchShader();
       stopWatchCapMode();
+      stopWatchOit();
       stopResize();
       // 必须先退订：models.dispose() 会逐个触发 removed 事件，此时 stencil 封口已经销毁
       stopModelChange();
@@ -812,6 +1266,7 @@ export function mountEngine(container: HTMLElement): EngineBridge {
       outline.dispose();
       stencilCap.dispose();
       edgePass.dispose();
+      oitPass.dispose();
       disposeRampTextures();
       annotations.dispose();
       clipping.dispose();
