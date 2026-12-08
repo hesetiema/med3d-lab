@@ -1,5 +1,7 @@
 # Med3D Workbench
 
+![Med3D Workbench —— 浏览器里的医疗影像三维工作台](docs/social-preview.png)
+
 Web 端医疗三维交互与手术规划演示平台。用浏览器加载骨骼/植入物网格或**真实医学影像**，完成观察、动态剖切、空间测量与标记、影像三视图读片与三维重建，并实时查看几何指标与渲染性能。
 
 > **仅用于技术演示，不用于临床诊断或治疗决策。** 所有数据在浏览器本地处理，不上传服务器。
@@ -464,3 +466,18 @@ benchmark/      基准与回归脚本输出的原始数据 results.json / leak-r
 第三方影像样本 `public/data/CTA-Brain-small.mha` **不在本许可范围内**——其许可以 Kitware 数据平台条目页标注为准，因此不随仓库分发，需通过 `npm run fetch-sample` 单独下载，详见 [`public/data/SOURCES.md`](public/data/SOURCES.md)。
 
 所有样本与演示仅用于功能展示与自动化验收，不宣称临床可用。
+
+## 12. 仓库维护
+
+### 12.1 社交预览图
+
+分享到 IM、搜索结果、Twitter 卡片时显示的那张图，**只能在网页端设置**——REST API 没有对应端点（`/repos/{owner}/{repo}` 只认 description / homepage / topics，没有 social preview 字段）。
+
+1. 打开 <https://github.com/hesetiema/med3d-lab/settings>；
+2. 滚到 **Social preview**，点 **Edit** → **Upload an image**；
+3. 选仓库里的 [`docs/social-preview.png`](docs/social-preview.png) 上传。
+
+约束：GitHub 要求尺寸 ≥ 640×320（推荐 1280×640）、**文件小于 1 MB**。当前这张是 1280×640 / 443 KB，正好卡在限制内，所以仓库里不放 2x 版本（2560×1280 会到 1.3 MB，传不上去）。
+
+这张图是 HTML + 内联 SVG 手工排版的，配色直接取自 [`src/styles/tokens.css`](src/styles/tokens.css) 的 `--bg-*` / `--accent` / `--warn`，和界面同一套变量。**改版时不要用文生图**——中文与数值必被画歪，按同一套 token 重排版面再截图即可。
+
