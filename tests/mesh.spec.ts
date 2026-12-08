@@ -3,7 +3,8 @@ import { angleAt, distance2, isCollinear } from '@/core/geometry/measure';
 import { analyzeEdges, validateForCSG } from '@/core/mesh/topology';
 import { weldVertices } from '@/core/mesh/weld';
 import { removeDegenerateTriangles, removeUnusedVertices } from '@/core/mesh/cleanup';
-import { laplacianSmooth } from '@/core/mesh/laplacian';
+import { laplacianSmooth, taubinSmooth } from '@/core/mesh/laplacian';
+import { repairMesh } from '@/core/mesh/repair';
 import { computeMeshStats } from '@/core/geometry/meshStats';
 import { createBox, createFlawedBox, createSphere } from '@/io/samples/procedural';
 import type { Vec3 } from '@/core/types';
@@ -110,5 +111,49 @@ describe('laplacian', () => {
   it('lambda=0 区间下限被夹紧，不产生 NaN', () => {
     const result = laplacianSmooth(createBox(100), { iterations: 1, lambda: 0 });
     expect(Array.from(result.mesh.position).every((v) => Number.isFinite(v))).toBe(true);
+  });
+
+  it('Taubin 保体积平滑：同迭代次数下体积保持显著优于标准 Laplacian', () => {
+    const sphere = createSphere(50, 32, 16);
+    const before = computeMeshStats(sphere).volume!;
+    const lap = computeMeshStats(laplacianSmooth(sphere, { iterations: 10, lambda: 0.5 }).mesh).volume!;
+    const tau = computeMeshStats(taubinSmooth(sphere, { iterations: 10, lambda: 0.5 }).mesh).volume!;
+
+    // 10 轮下标准 Laplacian 体积明显收缩，而 Taubin 体积变化在 2% 以内
+    expect(Math.abs(tau - before) / before).toBeLessThan(0.02);
+    expect(Math.abs(tau - before)).toBeLessThan(Math.abs(lap - before));
+  });
+});
+
+describe('repair', () => {
+  it('缺陷立方体一键修复后变成闭合流形并可通过 CSG 校验', () => {
+    const flawed = createFlawedBox(80);
+    expect(validateForCSG(flawed).valid).toBe(false);
+
+    const res = repairMesh(flawed);
+    expect(res.report.mergedVertices).toBe(3);
+    expect(res.report.removedDegenerates).toBeGreaterThanOrEqual(1);
+    expect(res.report.filledHoles).toBe(1);
+    expect(res.after.openEdges).toBe(0);
+    expect(res.after.inconsistentEdges).toBe(0);
+    expect(validateForCSG(res.mesh).valid).toBe(true);
+  });
+
+  it('绕向翻转的立方体经统一绕向修复后法线一致且体积为正', () => {
+    const box = createBox(60);
+    const flippedIndex = new Uint32Array(box.index!);
+    // 刻意翻转前两个三角形的绕向
+    for (let t = 0; t < 2; t++) {
+      const tmp = flippedIndex[t * 3 + 1];
+      flippedIndex[t * 3 + 1] = flippedIndex[t * 3 + 2];
+      flippedIndex[t * 3 + 2] = tmp;
+    }
+    const broken = { position: box.position, index: flippedIndex };
+    expect(analyzeEdges(broken).inconsistentEdges).toBeGreaterThan(0);
+
+    const res = repairMesh(broken);
+    expect(res.report.flippedTriangles).toBeGreaterThan(0);
+    expect(res.after.inconsistentEdges).toBe(0);
+    expect(computeMeshStats(res.mesh).volume).toBeCloseTo(60 ** 3, -1);
   });
 });

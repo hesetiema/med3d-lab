@@ -16,6 +16,52 @@ export interface LaplacianResult {
   maxDisplacement: number;
 }
 
+export interface TaubinOptions extends LaplacianOptions {
+  /** 膨胀系数 μ，默认按通带条件由 λ 推导（μ < -λ） */
+  mu?: number;
+}
+
+/**
+ * 执行单步均匀权重 Laplacian 迭代，供标准平滑与 Taubin 双向平滑复用。
+ */
+function stepLaplacian(
+  current: Float32Array,
+  next: Float32Array,
+  vertexCount: number,
+  neighbors: Array<number[] | undefined>,
+  boundary: Uint8Array,
+  lockBoundary: boolean,
+  factor: number,
+): number {
+  let maxStepDisp = 0;
+  next.set(current);
+  for (let v = 0; v < vertexCount; v++) {
+    if (lockBoundary && boundary[v]) continue;
+    const nbrs = neighbors[v];
+    if (!nbrs || nbrs.length === 0) continue;
+
+    let sx = 0, sy = 0, sz = 0;
+    for (let i = 0; i < nbrs.length; i++) {
+      const o = nbrs[i] * 3;
+      sx += current[o];
+      sy += current[o + 1];
+      sz += current[o + 2];
+    }
+    const inv = 1 / nbrs.length;
+    const o = v * 3;
+    const dx = sx * inv - current[o];
+    const dy = sy * inv - current[o + 1];
+    const dz = sz * inv - current[o + 2];
+    const disp = Math.hypot(dx, dy, dz) * Math.abs(factor);
+    if (disp > maxStepDisp) maxStepDisp = disp;
+
+    next[o] = current[o] + dx * factor;
+    next[o + 1] = current[o + 1] + dy * factor;
+    next[o + 2] = current[o + 2] + dz * factor;
+  }
+  return maxStepDisp;
+}
+
 /**
  * Laplacian 平滑（MESH-003）。
  *
@@ -41,32 +87,53 @@ export function laplacianSmooth(mesh: MeshData, options: LaplacianOptions = {}):
   let maxDisplacement = 0;
 
   for (let iter = 0; iter < iterations; iter++) {
-    next.set(current);
-    for (let v = 0; v < vertexCount; v++) {
-      if (lockBoundary && boundary[v]) continue;
-      const nbrs = neighbors[v];
-      if (!nbrs || nbrs.length === 0) continue;
-
-      let sx = 0, sy = 0, sz = 0;
-      for (let i = 0; i < nbrs.length; i++) {
-        const o = nbrs[i] * 3;
-        sx += current[o];
-        sy += current[o + 1];
-        sz += current[o + 2];
-      }
-      const inv = 1 / nbrs.length;
-      const o = v * 3;
-      const dx = sx * inv - current[o];
-      const dy = sy * inv - current[o + 1];
-      const dz = sz * inv - current[o + 2];
-      const disp = Math.hypot(dx, dy, dz) * lambda;
-      if (disp > maxDisplacement) maxDisplacement = disp;
-
-      next[o] = current[o] + dx * lambda;
-      next[o + 1] = current[o + 1] + dy * lambda;
-      next[o + 2] = current[o + 2] + dz * lambda;
-    }
+    const stepDisp = stepLaplacian(current, next, vertexCount, neighbors, boundary, lockBoundary, lambda);
+    if (stepDisp > maxDisplacement) maxDisplacement = stepDisp;
     const swap = current;
+    current = next;
+    next = swap;
+  }
+
+  return {
+    mesh: { ...mesh, position: current },
+    boundaryVertexCount: boundary.reduce((acc, flag) => acc + (flag ? 1 : 0), 0),
+    maxDisplacement,
+  };
+}
+
+/**
+ * Taubin 保体积平滑（λ/μ 双向低通滤波）。
+ *
+ * 每轮交替执行一次收缩（+λ）与一次反向膨胀（μ < -λ），
+ * 在滤除高频网格噪声的同时抑制均匀 Laplacian 引起的体积收缩。
+ */
+export function taubinSmooth(mesh: MeshData, options: TaubinOptions = {}): LaplacianResult {
+  const iterations = Math.max(1, Math.min(50, options.iterations ?? 5));
+  const lambda = Math.max(0.01, Math.min(0.95, options.lambda ?? 0.5));
+  // 默认通带频率 k_pb = 0.1 → μ = -λ / (1 - 0.1 * λ) < -λ
+  const defaultMu = -lambda / (1 - 0.1 * lambda);
+  const mu = Math.max(-0.98, Math.min(-lambda - 0.005, options.mu ?? defaultMu));
+  const lockBoundary = options.lockBoundary !== false;
+
+  const { position, index } = mesh;
+  const vertexCount = Math.floor(position.length / 3);
+  const srcIndex = index ?? buildSequentialIndex(vertexCount);
+  const { neighbors, boundary } = buildAdjacency(srcIndex, vertexCount);
+
+  let current = new Float32Array(position);
+  let next = new Float32Array(position.length);
+  let maxDisplacement = 0;
+
+  for (let iter = 0; iter < iterations; iter++) {
+    const d1 = stepLaplacian(current, next, vertexCount, neighbors, boundary, lockBoundary, lambda);
+    if (d1 > maxDisplacement) maxDisplacement = d1;
+    let swap = current;
+    current = next;
+    next = swap;
+
+    const d2 = stepLaplacian(current, next, vertexCount, neighbors, boundary, lockBoundary, mu);
+    if (d2 > maxDisplacement) maxDisplacement = d2;
+    swap = current;
     current = next;
     next = swap;
   }

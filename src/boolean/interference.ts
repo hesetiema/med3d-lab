@@ -45,6 +45,15 @@ export interface InterferenceResult {
   ms: number;
 }
 
+export interface PenetrationDepthResult {
+  /** 与 target 顶点一一对应的穿透深度（mm）；未落入 reference 内部的顶点为 0 */
+  depths: Float32Array;
+  maxDepth: number;
+  meanDepth: number;
+  penetratingVertices: number;
+  ms: number;
+}
+
 const IDENTITY = new Matrix4();
 
 function toTriangle(triangle: ThreeTriangle): Triangle {
@@ -202,4 +211,77 @@ export function analyzeInterference(
     volumeUnavailableReasons,
     ms: performance.now() - started,
   };
+}
+
+/**
+ * 逐顶点穿透深度分析（target 相对于 reference）：
+ * 对 target 的每个顶点先用奇偶法判定是否落入 reference 内部，
+ * 若在内部则通过 reference 的 BVH 求到表面的最近欧氏距离作为穿透深度（mm）。
+ */
+export function computePenetrationDepth(
+  target: MeshData,
+  reference: MeshData,
+): PenetrationDepthResult {
+  const started = performance.now();
+  const vertexCount = Math.floor(target.position.length / 3);
+  const depths = new Float32Array(vertexCount);
+  if (vertexCount === 0 || reference.position.length === 0) {
+    return { depths, maxDepth: 0, meanDepth: 0, penetratingVertices: 0, ms: 0 };
+  }
+
+  const refGeom = toBufferGeometry(reference);
+  let maxDepth = 0;
+  let sumDepth = 0;
+  let penetratingVertices = 0;
+
+  try {
+    const bvh = new MeshBVH(refGeom);
+    const point = new Vector3();
+    const probeDir = new Vector3(PROBE_DIRECTION[0], PROBE_DIRECTION[1], PROBE_DIRECTION[2]);
+    const ray = new Ray(point, probeDir);
+    const closestTarget = { point: new Vector3(), distance: 0, faceIndex: 0 };
+
+    for (let v = 0; v < vertexCount; v++) {
+      point.set(
+        target.position[v * 3],
+        target.position[v * 3 + 1],
+        target.position[v * 3 + 2],
+      );
+      ray.origin.copy(point);
+      const hits = bvh.raycast(ray, DoubleSide);
+      if (countUniqueHits(hits) % 2 === 1) {
+        const hit = bvh.closestPointToPoint(point, closestTarget);
+        const d = hit ? hit.distance : 0;
+        depths[v] = d;
+        if (d > maxDepth) maxDepth = d;
+        sumDepth += d;
+        penetratingVertices += 1;
+      }
+    }
+  } finally {
+    disposeGeometry(refGeom);
+  }
+
+  return {
+    depths,
+    maxDepth,
+    meanDepth: penetratingVertices > 0 ? sumDepth / penetratingVertices : 0,
+    penetratingVertices,
+    ms: performance.now() - started,
+  };
+}
+
+/** 射线恰好穿过共享边/顶点时会产生等距重复命中，按距离去重后再做奇偶判定 */
+function countUniqueHits(hits: Array<{ distance: number }>): number {
+  if (hits.length <= 1) return hits.length;
+  hits.sort((a, b) => a.distance - b.distance);
+  let unique = 1;
+  let lastDist = hits[0].distance;
+  for (let i = 1; i < hits.length; i++) {
+    if (hits[i].distance - lastDist > 1e-5) {
+      unique += 1;
+      lastDist = hits[i].distance;
+    }
+  }
+  return unique;
 }

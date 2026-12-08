@@ -8,7 +8,11 @@ import {
 import { applyRigidTransform, composeTransform } from '@/core/mesh/transform';
 import { computeMeshStats } from '@/core/geometry/meshStats';
 import { booleanOperate } from '@/boolean/csg';
-import { analyzeInterference, detectSurfaceIntersection } from '@/boolean/interference';
+import {
+  analyzeInterference,
+  computePenetrationDepth,
+  detectSurfaceIntersection,
+} from '@/boolean/interference';
 import { createBox, createFlawedBox, createSphere } from '@/io/samples/procedural';
 
 /** 把立方体平移到指定位置，得到世界坐标网格 */
@@ -241,5 +245,20 @@ describe('interference / 干涉检测', () => {
     expect(early.intersects).toBe(true);
     expect(early.pairs).toBeLessThanOrEqual(full.pairs);
     expect(early.pairs).toBeGreaterThan(0);
+  });
+
+  it('穿透深度：小立方体 20mm 居中落入 100mm 立方体内，所有顶点穿透深度等于 40mm', () => {
+    const inner = createBox(20);
+    const outer = createBox(100);
+    const res = computePenetrationDepth(inner, outer);
+    expect(res.penetratingVertices).toBe(8);
+    expect(res.maxDepth).toBeCloseTo(40, 4);
+    expect(res.meanDepth).toBeCloseTo(40, 4);
+  });
+
+  it('穿透深度：完全分离的两个立方体穿透深度为 0', () => {
+    const res = computePenetrationDepth(createBox(20), boxAt(100, 200));
+    expect(res.penetratingVertices).toBe(0);
+    expect(res.maxDepth).toBe(0);
   });
 });

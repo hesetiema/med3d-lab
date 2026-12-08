@@ -180,6 +180,27 @@ export function createImplant(radius = 4, length = 60): MeshData {
   return createCylinder(radius, length, 24);
 }
 
+/** 骨科手术器械：克氏针 / 导针（细长圆柱近似，R1.5 × 110 mm） */
+export function createKirschnerWire(radius = 1.5, length = 110): MeshData {
+  return createCylinder(radius, length, 20);
+}
+
+/** 骨科手术器械 / 植入物：接骨板近似（长方体钢板 80 × 4 × 16 mm） */
+export function createBonePlate(length = 80, thickness = 4, width = 16): MeshData {
+  const hx = length / 2;
+  const hy = thickness / 2;
+  const hz = width / 2;
+  const position = new Float32Array([
+    -hx, -hy, hz, hx, -hy, hz, hx, hy, hz, -hx, hy, hz,
+    hx, -hy, -hz, -hx, -hy, -hz, -hx, hy, -hz, hx, hy, -hz,
+  ]);
+  const index = new Uint32Array([
+    0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7, 5, 0, 3, 5, 3, 6,
+    1, 4, 7, 1, 7, 2, 3, 2, 7, 3, 7, 6, 5, 4, 1, 5, 1, 0,
+  ]);
+  return { position, index };
+}
+
 export const SAMPLES: SampleDefinition[] = [
   {
     id: 'box-100',
@@ -204,6 +225,18 @@ export const SAMPLES: SampleDefinition[] = [
     name: '植入物（螺钉近似）',
     note: '配合骨骼模型演示位置调整与干涉分析',
     create: () => createImplant(4, 60),
+  },
+  {
+    id: 'k-wire',
+    name: '手术器械（克氏针）',
+    note: 'R1.5×110mm 导针近似，配合 3D Gizmo 演示穿刺路径与干涉',
+    create: () => createKirschnerWire(1.5, 110),
+  },
+  {
+    id: 'bone-plate',
+    name: '植入物（接骨板）',
+    note: '80×4×16mm 钢板近似，用于骨面贴合与干涉分析',
+    create: () => createBonePlate(80, 4, 16),
   },
   {
     id: 'flawed-box',
