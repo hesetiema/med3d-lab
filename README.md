@@ -24,35 +24,36 @@ Web 端医疗三维交互与手术规划演示平台。用浏览器加载骨骼/
 
 | 模块 | 已实现 | 说明 |
 | --- | --- | --- |
-| 数据导入 | STL / OBJ / PLY + 5 个内置样本 | 官方 Loader 解析；STL 与 OBJ 导入时焊接重复顶点恢复共享拓扑（three 的 OBJLoader 一律产出非索引几何） |
+| 数据导入 | STL / OBJ / PLY + 7 个内置样本 | 官方 Loader 解析；STL 与 OBJ 导入时焊接重复顶点恢复共享拓扑；内置样本含螺钉、克氏针、接骨板 |
 | 数据导出 | 二进制/ASCII STL、OBJ、二进制/ASCII PLY | 默认烘焙当前位姿；PLY 可带曲率/厚度标量场；导出始终走全分辨率几何，见 5.12 |
-| 医学影像导入 | DICOM 序列 / NIfTI / MetaImage | 自研解析器，统一输出 LPS 体数据；真实 CTA 样本内置 |
-| MPR 读片 | 轴位 / 冠状 / 矢状三视图、十字联动、滚轮翻层 | 方位字母随解剖朝向自适应；窗宽窗位按 DICOM VOI LUT |
-| 影像三维重建 | Marching Cubes + Otsu/P99.4 自动阈值 + 可选 Laplacian 平滑 | 重建结果直接进模型树，复用剖切/测量/统计全部能力 |
-| 模型管理 | 显隐、选中、透明度、位移/旋转、删除 | 几何与材质显式 dispose，删除后显存计数回落 |
+| 医学影像导入 | DICOM 序列 / NIfTI / MetaImage + 5 组真实样例 | 自研解析器统一输出 LPS 体数据；内置 CTA/CT/MRI 5 组公开样例，支持本地离线与远程 CORS 回退 |
+| MPR 与 3D 体渲染 | 四象限视图（轴/冠/矢 MPR + WebGL2 光线步进 3D 体渲染） | 十字联动、滚轮翻层、VOI LUT 窗宽窗位；第四象限支持 DVR 梯度光照 / MIP 与 4 组传输函数预设 |
+| 影像三维重建 | Worker 异步 Marching Cubes + Otsu/P99.4 自动阈值 | 重建与 BVH 构建均离主线程执行，结果直接进模型树复用全部能力 |
+| 模型管理 | 显隐、选中、透明度、位移/旋转、3D Gizmo、删除 | 接入 `TransformControls` 实时拖拽；几何与材质显式 dispose，删除后显存计数回落 |
 | 几何统计 | 顶点/面/包围盒/尺寸/表面积/体积/闭合性 | 体积用散度定理；闭合性与开放边由有向边统计得出 |
 | 网格检查 | 开放边、非流形边、绕向不一致、退化三角形、重复顶点、孤立顶点 | 缺陷样本可复现全部六类问题 |
 | 动态剖切 | 任意法向、偏移、启停、复位 | `clippingPlanes` 视觉剖切，不修改原始网格 |
 | 实体切割（布尔） | 并集 / 差集 / 交集，结果作为新模型 | 焊接 + T-junction 修复 + 退化清理三步后处理，见 5.8 |
-| 干涉检测 | 表面相交（实时）+ 包含关系 + 干涉体积 | 表面相交与"完全包含"分开判定，见 5.8 |
+| 干涉检测 | 表面相交（实时）+ 包含关系 + 干涉体积 + 穿透深度 | 表面相交与"完全包含"分开判定，支持逐顶点穿透深度热力图，见 5.8 |
 | 截面提取 | 线段 → 端点焊接 → 闭环串联 → 周长/面积 | 纯 TS 实现，可在 Node 内单测 |
 | 剖面封口 | 用提取到的闭合轮廓三角化生成封口面 | 见 `docs/tech-design.md` 5.2 的方案对比 |
 | 空间测量 | 两点测距、三点测角、标记增删改名 | BVH 加速拾取，测量存世界坐标，模型变换后不漂移 |
 | 网格简化 | QEM 边折叠，保留 75%/50%/25%，Worker 内计算 | 特征边（骨脊/断端）+ 边界 + 链接条件三重保护，简化后自动重建 BVH |
 | 性能面板 | FPS、1% low、帧间隔、draw calls、三角面、几何体/纹理、JS 堆 | 每 500 ms 聚合，用于优化前后对照 |
-| 网格算法 | 法线重算（面积/角度加权）、顶点焊接、退化清理、孤立点清理、Laplacian 平滑 | 位于 `src/core/mesh`，可在 Worker 复用 |
+| 网格算法 | 法线重算、焊接、清理、拓扑自动修复、Laplacian / Taubin 平滑 | `repairMesh` 含绕向统一与轻量补洞；Taubin 保体积平滑；支持 Worker 异步执行 |
 | 刚体变换 | 平移 + 绕 Y 旋转烘进顶点 | `core/mesh/transform`，让布尔/干涉层只处理纯数组 |
 | T-junction 修复 | 把落在边内部的顶点插回三角形 | 布尔结果水密的必要条件，见 5.8 |
 | 曲率分析 | 平均曲率 H / 高斯曲率 K / 主曲率 k₁ k₂ | 余切权 Laplacian + 角亏 + 混合 Voronoi 面积，见 5.9 |
 | 厚度分析 | 逐顶点局部厚度（中心射线 + 锥形兜底） | 射线走模型自身 BVH，不与其他模型串扰，见 5.9 |
 | 伪彩高亮 | 顶点标量 → ColorRamp 1D LUT，含图例与上下限 | `onBeforeCompile` 注入，保留 PBR 光照，见 5.10 |
 | 边缘提取 | Fresnel 轮廓 + 屏幕空间深度/法线 Sobel | 两条互补路径，代价是 draw call 翻倍，见 5.10 |
-| 透明度混合 | 单 pass / 背面正面双 pass 可切换 | 显式双 pass 用两个静态材质，避免 three 每帧改写材质状态，见 5.10 |
+| 透明度混合 | 单 pass / 显式双 pass / Weighted Blended OIT | 双 pass 解决单模型自身排序；OIT 解决多透明体互相穿插的排序问题 |
 | 截面填充（stencil） | 背面 +1 / 正面 −1 计数后补面 | 与几何封口可切换，取舍见 5.10 |
 | 按需渲染 | 无交互且无动画时不提交 draw call | 空闲时 GPU 负载为 0，可一键关掉做对照，见 5.11 |
 | LOD | QEM 生成 50% / 25% 档位，按相机距离自动切换 | 档位只用于显示，拾取/截面/布尔/曲率始终走全分辨率，见 5.11 |
-| 性能基准 | 固定脚本 + 三轮中位数 + 优化前后对照 | `node scripts/benchmark.mjs` → `docs/perf-report.md`，只写实测值 |
-| 泄漏回归 | 10 轮加载/卸载，三层计数逐轮回到基线 | `npm run leak`；计数含 three 记账、GL 探针、场景对象与 DOM，见 3.4；面试讲法见 [`docs/interview-leak-regression.md`](docs/interview-leak-regression.md) |
+| 性能基准 | 固定脚本 + 三轮中位数 + 优化前后对照 | `node scripts/benchmark.mjs` → `benchmark/results.json`，只写实测值 |
+| 泄漏回归 | 10 轮加载/卸载，三层计数逐轮回到基线 | `npm run leak` → `benchmark/leak-results.json`；计数含 three 记账、GL 探针、场景对象与 DOM |
+| WebGPU 加速实验 | WGSL Compute Shader 版 Taubin 平滑 | `src/gpu/webgpuSmooth.ts` + CSR 邻接表；性能面板内置主线程 TS / Worker / WebGPU 三方耗时与误差对照 |
 
 ## 3. 运行
 
@@ -61,9 +62,9 @@ npm install
 npm run fetch-sample # 下载内置影像样本（约 2.1 MB，许可不允许入库，见第 8 节）
 npm run dev          # http://127.0.0.1:5173
 npm run build        # 类型检查 + 生产构建
-npm run test         # 196 例单测（几何/网格 53 + 影像 26 + 减面 9 + 布尔/干涉 25 + 色带 14 + 曲率/厚度 11 + LOD 9 + 渲染调度 7 + 导出 23 + 拾取 11 + 卡顿统计 18 + GL 探针 8 + 模型生命周期 7）
+npm run test         # 206 例单测（几何/网格 59 + 影像/传输函数 28 + 减面 9 + 布尔/干涉 27 + 色带 14 + 曲率/厚度 11 + LOD 9 + 渲染调度 7 + 导出 23 + 拾取 11 + 卡顿统计 18 + GL 探针 8 + 模型生命周期 7）
 node scripts/verify.mjs   # 需先 npm run dev；用系统 Edge 以无头模式跑 94 项断言（依赖 playwright-core）
-node scripts/benchmark.mjs # 需先 npm run dev；性能基准，输出 benchmark/results.json 与 docs/perf-report.md
+node scripts/benchmark.mjs # 需先 npm run dev；性能基准，输出 benchmark/results.json
 npm run leak              # 需先 npm run dev；10 轮加载/卸载泄漏回归，输出 benchmark/leak-results.json
 ```
 
@@ -94,7 +95,7 @@ io / workers     解析（网格 + 影像）、导出、程序化样本、重型
 
 这条约束的实际收益：`core/**` 与 `boolean/**` 的 94 个单测不需要 WebGL 环境，2 秒内跑完；同一份截面提取或等值面提取代码将来搬进 Worker 时不用改一行。影像链路也遵守它——14 MB 的体素数组不进 Pinia，只活在 `imagingService` 的模块级变量里，store 只存可序列化摘要。
 
-详见 [`docs/tech-design.md`](docs/tech-design.md)。产品需求见 [`docs/prd.md`](docs/prd.md)。泄漏回归的面试讲法见 [`docs/interview-leak-regression.md`](docs/interview-leak-regression.md)。
+详见 [`docs/tech-design.md`](docs/tech-design.md)。产品需求见 [`docs/prd.md`](docs/prd.md)。求职与演进路线见 [`docs/job-prep-plan.md`](docs/job-prep-plan.md)。
 
 ## 5. 关键算法
 
@@ -263,7 +264,7 @@ stencil 方案的三步：背面 stencil +1、正面 stencil −1（两个 pass 
 
 ### 5.11 渲染侧优化：按需渲染与 LOD
 
-医疗软件绝大部分时间是"静态看片"：医生盯着屏幕读图，不动相机也不改模型。继续每帧重画 50 万面只是把 GPU 烧掉，画面一个像素都不会变。所以渲染侧先补两项，并配一份可复现的基准报告（`docs/perf-report.md`）。
+医疗软件绝大部分时间是"静态看片"：医生盯着屏幕读图，不动相机也不改模型。继续每帧重画 50 万面只是把 GPU 烧掉，画面一个像素都不会变。所以渲染侧先补两项，并配可复现的基准脚本（`scripts/benchmark.mjs`）。
 
 **按需渲染。** 判定规则集中在 `engine/render/RenderScheduler`（纯逻辑，7 例单测）：
 
@@ -286,7 +287,7 @@ stencil 方案的三步：背面 stencil +1、正面 stencil −1（两个 pass 
 - 伪彩标量场与顶点一一对应，减面档位的顶点数和顺序都不同，因此标量场激活时 LOD 自动暂停并回到全分辨率，面板上写明原因，而不是让颜色错位；
 - stencil 封口**必须跟随显示几何**：封口是按"背面数 − 正面数"在可见表面上数出来的，计数用全分辨率而画面用减面档位，封口边缘会从可见轮廓里露出来。
 
-实测数据见 `docs/perf-report.md`（软件渲染环境，只有前后对照有意义）。
+实测数据见 `benchmark/results.json`（软件渲染环境，只有前后对照有意义）。
 
 ### 5.12 导出：为什么不是"调一下官方 Exporter"
 
@@ -410,12 +411,12 @@ PLY 是唯一能带逐顶点属性的格式，所以"算完曲率想给同事看
 | M3 | 干涉检测、布尔切割、QEM 减面、处理前后对比 | 完成（Worker 化待做） |
 | M3b | 曲率 / 厚度分析（离散微分几何算子 + 伪彩） | 完成 |
 | M4 | 医用 Shader（伪彩/边缘/透明） | 完成 |
-| M4b | 性能基准报告 + 按需渲染 + LOD | 完成（见 `docs/perf-report.md`） |
+| M4b | 性能基准脚本 + 按需渲染 + LOD | 完成（见 `benchmark/results.json`） |
 | M4c | STL/OBJ/PLY 导出 + 拾取耗时对照 | 完成（导出见 5.12，拾取对照见性能报告第 6 节） |
 | M4d | 主线程 vs Worker 阻塞对照 | 完成（见性能报告第 7 节） |
-| M5 | 在线 Demo、算法说明、演示视频 | 部分（README 已就绪） |
-| M6 | DICOM / NIfTI / MHA 解析、MPR 三视图、Marching Cubes 重建 | 完成 |
-| M7 | WASM 对照实验（Laplacian / 减面） | 待开发 |
+| M5 | 在线 Demo、算法说明、演示视频 | 部分（在线 Demo 与 README 已就绪，待补演示视频） |
+| M6 | DICOM / NIfTI / MHA 解析、MPR 四象限 + 3D 体渲染、Worker 异步 Marching Cubes | 完成 |
+| M7 | WebGPU (WGSL) Compute 加速对照（已完成） / WASM 对照实验（待做） | 进行中 |
 
 ## 10. 目录
 

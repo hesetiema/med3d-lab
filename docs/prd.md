@@ -9,7 +9,7 @@
 | 文档状态 | 初稿，可作为开发与验收基线 |
 | 创建日期 | 2026-12-03 |
 | 项目属性 | WebGL/Web3D 开发工程师求职旗舰项目 |
-| 参考资料 | `docs/init.md`、目标岗位 JD |
+| 参考资料 | 目标岗位 JD、[`docs/job-prep-plan.md`](job-prep-plan.md) |
 | 首选技术栈 | Vue 3、TypeScript、Vite、Three.js、three-mesh-bvh、Web Worker |
 
 ## 2. 项目背景

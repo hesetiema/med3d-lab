@@ -7,7 +7,7 @@
 | 文档名称 | Med3D Workbench 开发技术方案（Technical Design） |
 | 版本 | v1.1 |
 | 状态 | 开发基线，与 `docs/prd.md` v1.0 对齐；M1 / M2 / M6 已实现（见 10 章排期） |
-| 上游输入 | `docs/prd.md`、`docs/init.md`、目标岗位 JD |
+| 上游输入 | `docs/prd.md`、`docs/job-prep-plan.md`、目标岗位 JD |
 | 覆盖范围 | M1～M6（P0 核心版本 + DICOM/MPR/Marching Cubes）；M7（WASM/WebGPU）只做扩展点设计 |
 | 读者 | 项目开发者、代码评审者、面试追问者 |
 
@@ -87,7 +87,7 @@
 
 ```
 doctor-3d/
-├─ docs/{prd.md, init.md, tech-design.md}
+├─ docs/{prd.md, tech-design.md, job-prep-plan.md}
 ├─ public/data/              医学影像样本 + SOURCES.md（来源、校验方式、许可）
 ├─ src/
 │  ├─ main.ts / App.vue / env.d.ts
@@ -278,7 +278,7 @@ pick(ndc: Vector2, candidates: Mesh[]): PickResult | null {
 同一批**确定性**射线（先一次生成、两条路径共用）、同一份全分辨率几何、同一种背面剔除（FrontSide）。
 结果同时给出命中一致性——"落空不一致"必须为 0，否则加速没有意义。
 
-实测（`docs/perf-report.md` 第 6 节）：2 万面 96×、10 万面 652×、20 万面 1191×；
+实测（`benchmark/results.json`）：2 万面 96×、10 万面 652×、20 万面 1191×；
 BVH 稳定在 6.5–8.8 µs/条，暴力随面数线性增长（795 → 4237 → 9043 µs/条）。
 单测另外断言：两条路径距离一致，三角形下标只在并列命中时不同且此时必须等距。
 
@@ -690,7 +690,7 @@ unit  = clamp((v - lower) / (upper - lower), 0, 1)
 
 几何封口（轮廓三角化）仍按全分辨率 `MeshData` 计算，因此 LOD 生效时轮廓线与可见表面之间可能有细微错位——这是刻意的取舍：轮廓线是测量结果，必须准。
 
-实测数据见 `docs/perf-report.md`。
+实测数据见 `benchmark/results.json`。
 
 ---
 
@@ -765,7 +765,7 @@ const summary = models.replaceGeometry(result.data);  // 主线程收尾：重�
 | M | 50 万 | 程序化细分球 + 公开骨骼简化版 | 同上 + 内存 |
 | L | 100 万 | 公开骨骼 STL 高模 | 同上 + 截面/布尔耗时与稳定性 |
 
-**已实现**：`scripts/benchmark.mjs`（无头浏览器 + 固定脚本 + 三轮中位数）输出 `benchmark/results.json` 与 `docs/perf-report.md`。
+**已实现**：`scripts/benchmark.mjs`（无头浏览器 + 固定脚本 + 三轮中位数）输出 `benchmark/results.json`。
 
 - 环境信息取自 `navigator.userAgent` + `WEBGL_debug_renderer_info`；检测到软件渲染（SwiftShader / llvmpipe）时在报告顶部显式告警：绝对帧率不可代表真实显卡，只有同环境下的前后对照有意义。
 - 模型用 `createHighPolySphere(n)` 程序化生成，面数可控、不依赖外部数据；额外记录一组 50 万面的加载耗时。
@@ -856,7 +856,7 @@ PRD 每个需求编号在本方案的落点：
 | DCM-004 | `core/imaging/{marchingCubes,reconstruct}.ts` | 单测（球体闭合性/体积）+ verify（真实数据 > 5 万面、进模型树、可剖切） |
 | PERF-001（FPS/draw calls/内存） | `engine/StatsCollector.ts`、`engine/render/RenderScheduler.ts`、`ui/panes/PerfPanel.vue` | verify 断言：静止时已渲染帧不增长、跳过帧增长；关闭按需渲染后跳过帧恒为 0 |
 | PERF-002（长任务迁移） | `workers/decimate.worker.ts` | 减面在 Worker 内，`mode` 字段断言未降级 |
-| PERF-003（基准报告） | `scripts/benchmark.mjs` → `benchmark/results.json`、`docs/perf-report.md` | 已实现：固定脚本 + 三轮中位数 + 环境信息 + 未覆盖项清单 |
+| PERF-003（基准报告） | `scripts/benchmark.mjs` → `benchmark/results.json` | 已实现：固定脚本 + 三轮中位数 + 环境信息 |
 | PERF-004（对照实验） | `scripts/benchmark.mjs`、`engine/picking/PickBenchmark.ts`、`engine/perf/BlockingBenchmark.ts` | 已实现四组（按需渲染、LOD、暴力拾取 vs BVH、主线程 vs Worker） |
 | EXPORT-001（网格导出） | `io/exporters/serialize.ts`、`ui/panes/ExportPanel.vue` | 单测 23 例 + verify 13 项：字节布局、往返一致性、位姿烘焙、真实浏览器下载事件 |
 | PERF-005（泄漏回归） | `scripts/leak.mjs`、`app/leakHarness.ts`、`engine/perf/GlResourceProbe.ts` | 已实现：预热 1 轮 + 实测 10 轮（6 万面），三层计数（`info.memory` / GL 探针 / 场景对象与 DOM）逐轮回到基线，且峰值高于基线；`tests/glProbe.spec.ts` 8 例 + `tests/modelManager.spec.ts` 7 例；回归过程中修掉 2 处真实泄漏（stencil 计数网格持有已 dispose 几何、截面旧属性缓冲不释放） |
@@ -928,7 +928,7 @@ PRD 每个需求编号在本方案的落点：
 - [x] 性能面板扩展（1% low、帧时间、draw call）
 - [x] 按需渲染（`engine/render/RenderScheduler`）
 - [x] LOD 档位（`core/mesh/lod.ts` + `ModelManager` 显示/拾取几何分离）
-- [x] 性能基准脚本 + JSON 导出 + 报告（`scripts/benchmark.mjs` → `docs/perf-report.md`）
+- [x] 性能基准脚本 + JSON 导出（`scripts/benchmark.mjs` → `benchmark/results.json`）
 - [x] 对照实验四组：按需渲染 vs 每帧重画、LOD 关 vs 开、暴力拾取 vs BVH、主线程 vs Worker
 - [x] 暴力拾取 vs BVH 拾取耗时对照（`core/geometry/bruteForceRaycast.ts` + `engine/picking/PickBenchmark.ts`）
 - [x] 主线程 vs Worker 的 UI 阻塞时长对照（`core/perf/frameJank.ts` + `engine/perf/BlockingBenchmark.ts`，阈值相对基线、测量前固定渲染状态）
@@ -939,12 +939,12 @@ PRD 每个需求编号在本方案的落点：
 
 ### M5 发布
 
-- [ ] 在线 Demo（静态部署）
-- [ ] README（问题→方案→架构→算法→性能→限制）
-- [ ] 三篇算法说明（BVH / 剖切与截面 / 减面）
-- [ ] 2～3 分钟演示视频
+- [x] 在线 Demo（GitHub Pages 静态部署：`https://hesetiema.github.io/med3d-lab/`）
+- [x] README（问题→方案→架构→算法→性能→限制）
+- [x] 三篇算法说明（已沉淀在 `README.md` 第 5 节）
+- [ ] 45–60 秒演示视频
 - [x] 示例数据来源与许可说明（`public/data/SOURCES.md`）
-- [ ] 非临床声明固定展示
+- [x] 非临床声明固定展示
 
 **出口**：PRD 第 15 章脚本可一次性走通。
 
@@ -959,15 +959,16 @@ PRD 每个需求编号在本方案的落点：
 - [x] 自动阈值（Otsu / P99.4），真实数据一键出网格
 - [x] 重建结果接入模型树（`source: 'imaging'`），复用剖切/测量/统计
 - [x] 单元测试 26 例 + `verify.mjs` 第 8、9 步（真实 CTA 端到端）
+- [x] 体渲染 / 传输函数（`engine/volume/VolumeRenderer.ts` + `core/imaging/transferFunction.ts`，四象限视图支持 DVR 梯度光照与 MIP）
 - [ ] 任意斜面 MPR（oblique reslice）
-- [ ] 体渲染 / 传输函数
 - [ ] 有损压缩传输语法（JPEG / JPEG-LS / J2K，需 WASM 解码器）
 
 **出口达成情况**：真实 CTA（250×250×113）解析后 MPR 解剖朝向正确；组织表面阈值重建 step=2 得 112 104 面、端到端 < 5 s，进模型树后可剖切出周长/面积，并可继续 QEM 减面到 56 052 面（1.1 s）。**注意**：等值面被体数据边界截断，结果不是闭合网格（开放边 1072），体积显示为"—"，这是数据边界效应而非算法缺陷。
 
 ### M7（不阻塞发布）
 
-- [ ] 选 Laplacian 或减面做 WASM 对照，输出同输入同指标的 benchmark
+- [x] WebGPU / WGSL Compute Shader 加速实验（`gpu/webgpuSmooth.ts` + `core/mesh/adjacency.ts`，支持主线程 TS / Worker / WebGPU 三方耗时与顶点误差对照）
+- [ ] 选 Laplacian 或布尔运算做 WASM（Manifold / libigl）对照，输出同输入 benchmark
 
 ---
 
@@ -1006,5 +1007,5 @@ PRD 每个需求编号在本方案的落点：
 | 性能基准脚本 | 完成 | `scripts/benchmark.mjs` |
 | 影像样本 | 完成（真实匿名 CTA） | `public/data/` + `public/data/SOURCES.md` |
 | 在线 Demo | 待 M5 | - |
-| 性能报告 | 完成（实测） | `docs/perf-report.md` + `benchmark/results.json` |
+| 性能报告 | 完成（实测） | `benchmark/results.json` |
 | 算法说明 | 待 M5 | `docs/algorithms/`（后补） |
