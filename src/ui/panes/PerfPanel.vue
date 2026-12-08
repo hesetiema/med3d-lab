@@ -97,6 +97,45 @@
       </p>
     </div>
 
+    <div class="block">
+      <div class="block__head">
+        <span>WGSL Compute 加速对照（Taubin 10 轮）</span>
+        <button class="btn btn--sm" :disabled="gpuBusy" @click="runGpuBench">
+          {{ gpuBusy ? '运行中…' : '运行对照' }}
+        </button>
+      </div>
+      <div v-if="gpuReport" class="gpu-report mono">
+        <div class="row">
+          <span>输入规模</span>
+          <b>{{ fmt(gpuReport.triangles) }} 面 / {{ fmt(gpuReport.vertices) }} 点</b>
+        </div>
+        <div class="row">
+          <span>主线程 TS</span>
+          <b>{{ gpuReport.cpuMs.toFixed(1) }} ms</b>
+        </div>
+        <div class="row">
+          <span>Worker（{{ gpuReport.workerMode === 'worker' ? '离主线程' : '降级' }}）</span>
+          <b>{{ gpuReport.workerMs.toFixed(1) }} ms</b>
+        </div>
+        <template v-if="gpuReport.webgpuAvailable && gpuReport.gpuMs !== null">
+          <div class="row">
+            <span>WebGPU WGSL（纯 GPU）</span>
+            <b>{{ gpuReport.gpuMs.toFixed(1) }} ms（{{ (gpuReport.cpuMs / Math.max(gpuReport.gpuMs, 0.1)).toFixed(1) }}×）</b>
+          </div>
+          <div class="row">
+            <span>WebGPU 端到端（含 CSR）</span>
+            <b>{{ gpuReport.gpuTotalMs?.toFixed(1) }} ms</b>
+          </div>
+          <div class="row">
+            <span>GPU vs CPU 最大偏差</span>
+            <b>{{ gpuReport.maxDiffMm?.toExponential(2) }} mm</b>
+          </div>
+          <p class="note">{{ gpuReport.adapterLabel }}</p>
+        </template>
+        <p v-else class="note">{{ gpuReport.adapterLabel }}（已自动保留 TS/Worker 兜底）</p>
+      </div>
+    </div>
+
     <p class="note">
       数据取自 <code>renderer.info</code>，每 500 ms 聚合。几何体/纹理计数在删除模型后应回落，
       用于 PERF-005 的泄漏回归。
@@ -113,6 +152,10 @@ import { usePerfStore } from '@/stores/usePerfStore';
 const scene = useSceneStore();
 const perf = usePerfStore();
 const history = ref<number[]>([]);
+const gpuBusy = ref(false);
+const gpuReport = ref<Awaited<ReturnType<ReturnType<typeof getEngine>['benchmarkWebGpuSmooth']>> | null>(
+  null,
+);
 
 const model = computed(() => scene.selected);
 const hasLevels = computed(() => (model.value?.lod.levels.length ?? 1) > 1);
@@ -168,6 +211,16 @@ function clear(): void {
   perf.lodEnabled = false;
   perf.setLodLog([]);
   getEngine().clearLod(target.id);
+}
+
+async function runGpuBench(): Promise<void> {
+  if (gpuBusy.value) return;
+  gpuBusy.value = true;
+  try {
+    gpuReport.value = await getEngine().benchmarkWebGpuSmooth(10);
+  } finally {
+    gpuBusy.value = false;
+  }
 }
 </script>
 
