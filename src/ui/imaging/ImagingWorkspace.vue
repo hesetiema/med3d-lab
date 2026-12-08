@@ -7,6 +7,14 @@
         <span class="mono imaging__dim">{{ dimsText }}</span>
       </div>
       <div class="imaging__actions">
+        <button
+          v-if="imaging.hasVolume"
+          class="btn"
+          :class="{ 'btn--active': quad4 === 'vr' }"
+          @click="quad4 = quad4 === 'vr' ? 'info' : 'vr'"
+        >
+          {{ quad4 === 'vr' ? '查看体数据信息' : '3D 体渲染' }}
+        </button>
         <button class="btn" :disabled="!imaging.hasVolume" @click="fitAll">重置定位</button>
         <button class="btn" @click="imaging.setMode('model')">返回三维</button>
       </div>
@@ -16,7 +24,9 @@
       <MprCanvas :axis="2" title="轴位 Axial" />
       <MprCanvas :axis="1" title="冠状位 Coronal" />
       <MprCanvas :axis="0" title="矢状位 Sagittal" />
-      <aside class="info">
+      <div class="quad4">
+        <VolumeRenderView v-if="imaging.hasVolume" v-show="quad4 === 'vr'" />
+        <aside v-show="!imaging.hasVolume || quad4 === 'info'" class="info">
         <template v-if="imaging.volume">
           <h3 class="info__title">体数据</h3>
           <dl class="info__list mono">
@@ -57,7 +67,8 @@
         <p v-else class="info__empty">
           在左侧「医学影像」面板载入示例 CTA 或自己的 DICOM 序列，三个视图会同步显示。
         </p>
-      </aside>
+        </aside>
+      </div>
     </div>
 
     <div v-if="imaging.loading" class="imaging__mask">
@@ -68,13 +79,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import MprCanvas from './MprCanvas.vue';
+import VolumeRenderView from './VolumeRenderView.vue';
 import { useImagingStore } from '@/stores/useImagingStore';
 import { getVolume, moveCrosshairTo } from '@/app/imagingService';
 import { volumeCenterLps } from '@/core/imaging/volume';
 
 const imaging = useImagingStore();
+const quad4 = ref<'vr' | 'info'>('vr');
 
 const unit = computed(() => (imaging.volume?.valueUnit === 'HU' ? 'HU' : ''));
 const dimsText = computed(() => (imaging.volume ? imaging.volume.dims.join(' × ') : '—'));
@@ -151,6 +164,21 @@ function fitAll(): void {
   gap: 8px;
   padding: 8px;
   min-height: 0;
+}
+.quad4 {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+.quad4 > .info {
+  flex: 1;
+  min-height: 0;
+  border: none;
 }
 .info {
   overflow-y: auto;

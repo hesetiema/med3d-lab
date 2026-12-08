@@ -34,3 +34,18 @@ npm run fetch-sample
 ### 校验方式
 
 原始文件为 zlib 压缩流（`CompressedData = True`）。解压后应为 `250 × 250 × 113 × 2 = 14 125 000` 字节；若长度不符，说明下载被截断（大陆网络下直连该域名偶发 `server closed abruptly`，`scripts/fetch-sample.mjs` 采用 384 KB Range 分块 + 重试）。
+
+---
+
+## NiiVue / 3D Slicer 公共医学影像样例（NIfTI `.nii.gz`）
+
+以下 4 组公开数据集来自社区广泛使用的 `niivue-demo-images`（BSD-2-Clause / 开源教学数据，均支持本地 `npm run fetch-sample` 下载，并支持浏览器在线 CORS 回退加载）：
+
+| 文件名 | 模态 | 部位与特点 | 来源 URL |
+| --- | --- | --- | --- |
+| `mni152.nii.gz` | T1 MRI | 国际标准 MNI152 人脑模板，适合三视图 MPR 定位与脑表面重建 | `https://niivue.github.io/niivue-demo-images/mni152.nii.gz` |
+| `CT_Abdo.nii.gz` | 增强 CT | 3D Slicer 经典腹部 CT，清晰呈现脊柱、肋骨与腹腔实质器官 | `https://niivue.github.io/niivue-demo-images/CT_Abdo.nii.gz` |
+| `CT_AVM.nii.gz` | 脑血管 CTA | 脑动静脉畸形血管造影，适合高密度血管与颅骨阈值分割对比 | `https://niivue.github.io/niivue-demo-images/CT_AVM.nii.gz` |
+| `chris_t1.nii.gz` | T1 MRI | 临床头颅 T1 磁共振，高软组织对比度，适合脑沟回与脑室读片 | `https://niivue.github.io/niivue-demo-images/chris_t1.nii.gz` |
+
+> 上述 `.nii.gz` 文件同样由 `.gitignore` 排除，执行 `npm run fetch-sample` 可一次性拉取到本地 `public/data/` 离线使用；在静态部署站点（如 GitHub Pages）上未命中本地文件时会自动回退到上述远程 HTTPS 源。

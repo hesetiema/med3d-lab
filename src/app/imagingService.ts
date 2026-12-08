@@ -9,19 +9,88 @@ import type { Vec3 } from '@/core/types';
 import type { VolumeData } from '@/core/imaging/types';
 import { extractSlice, type MprAxis } from '@/core/imaging/mpr';
 import { otsuThreshold, percentile } from '@/core/imaging/histogram';
-import { reconstructSurface } from '@/core/imaging/reconstruct';
+import { reconstructSurfaceAsync } from '@/app/meshTasks';
 import { lpsToVoxelContinuous, sampleTrilinear, volumeSizeMm, voxelToLps } from '@/core/imaging/volume';
 import { fetchVolume, ImagingError, loadVolumeFromFiles } from '@/io/medical';
 import { getEngine } from './engineBridge';
 import { useImagingStore, type VolumeSummary } from '@/stores/useImagingStore';
 import { useSceneStore } from '@/stores/useSceneStore';
 
-/** 内置样本：Kitware 公共数据平台的真实匿名 CTA 头颅，详见 README 的数据来源一节 */
-export const SAMPLE_VOLUME = {
-  url: 'data/CTA-Brain-small.mha',
-  fileName: 'CTA-Brain-small.mha',
-  label: '真实 CTA 头颅（250×250×113）',
-};
+export interface SampleVolumeSpec {
+  id: string;
+  url: string;
+  remoteUrl?: string;
+  fileName: string;
+  label: string;
+  modality: 'CTA' | 'CT' | 'MRI';
+  anatomy: string;
+  format: 'MHA' | 'NIfTI';
+  note: string;
+}
+
+/**
+ * 内置真实医学影像样本清单（来源与许可详见 public/data/SOURCES.md）。
+ * 本地优先读取 `public/data/`，若本地未下载且提供 `remoteUrl` 则自动回退远程 CORS 源。
+ */
+export const SAMPLE_VOLUMES: SampleVolumeSpec[] = [
+  {
+    id: 'cta-brain',
+    url: 'data/CTA-Brain-small.mha',
+    fileName: 'CTA-Brain-small.mha',
+    label: '头颈 CTA 血管造影',
+    modality: 'CTA',
+    anatomy: '头颈',
+    format: 'MHA',
+    note: 'Kitware 匿名头颈 CTA（250×250×113，0.83 mm 各向同性），适合骨/血管重建',
+  },
+  {
+    id: 'mni152-mri',
+    url: 'data/mni152.nii.gz',
+    remoteUrl: 'https://niivue.github.io/niivue-demo-images/mni152.nii.gz',
+    fileName: 'mni152.nii.gz',
+    label: '标准人脑 T1 MRI（MNI152）',
+    modality: 'MRI',
+    anatomy: '脑部',
+    format: 'NIfTI',
+    note: '国际标准 MNI152 脑模板，适合三视图 MPR 解剖定位与皮层表面重建',
+  },
+  {
+    id: 'ct-abdo',
+    url: 'data/CT_Abdo.nii.gz',
+    remoteUrl: 'https://niivue.github.io/niivue-demo-images/CT_Abdo.nii.gz',
+    fileName: 'CT_Abdo.nii.gz',
+    label: '腹部增强 CT（3D Slicer）',
+    modality: 'CT',
+    anatomy: '腹部',
+    format: 'NIfTI',
+    note: '3D Slicer 经典腹部 CT，清晰呈现脊柱、肋骨与腹腔实质器官',
+  },
+  {
+    id: 'ct-avm',
+    url: 'data/CT_AVM.nii.gz',
+    remoteUrl: 'https://niivue.github.io/niivue-demo-images/CT_AVM.nii.gz',
+    fileName: 'CT_AVM.nii.gz',
+    label: '脑动静脉畸形 CTA（AVM）',
+    modality: 'CTA',
+    anatomy: '脑血管',
+    format: 'NIfTI',
+    note: '脑动静脉畸形血管造影，适合高密度血管与颅骨阈值分割对比',
+  },
+  {
+    id: 'chris-t1',
+    url: 'data/chris_t1.nii.gz',
+    remoteUrl: 'https://niivue.github.io/niivue-demo-images/chris_t1.nii.gz',
+    fileName: 'chris_t1.nii.gz',
+    label: '临床头颅 T1 MRI',
+    modality: 'MRI',
+    anatomy: '头颅',
+    format: 'NIfTI',
+    note: '高软组织对比度 T1 加权磁共振，适合观察脑沟回与脑室结构',
+  },
+];
+
+/** 默认示例：保持向后兼容 */
+export const SAMPLE_VOLUME = SAMPLE_VOLUMES[0];
 
 let volume: VolumeData | null = null;
 let loadingTask: Promise<void> | null = null;
@@ -116,14 +185,23 @@ async function runLoad(task: () => Promise<VolumeData>, stageLabel: string): Pro
   return loadingTask;
 }
 
-export function openSampleVolume(): Promise<void> {
+export function openSampleVolume(id = SAMPLE_VOLUME.id): Promise<void> {
+  const sample = SAMPLE_VOLUMES.find((item) => item.id === id) ?? SAMPLE_VOLUME;
   const base = import.meta.env.BASE_URL.endsWith('/')
     ? import.meta.env.BASE_URL
     : `${import.meta.env.BASE_URL}/`;
-  return runLoad(
-    () => fetchVolume(`${base}${SAMPLE_VOLUME.url}`, SAMPLE_VOLUME.fileName),
-    '正在下载并解析示例 CTA',
-  );
+  const localUrl = `${base}${sample.url}`;
+
+  return runLoad(async () => {
+    try {
+      return await fetchVolume(localUrl, sample.fileName);
+    } catch (localErr) {
+      if (sample.remoteUrl) {
+        return fetchVolume(sample.remoteUrl, sample.fileName);
+      }
+      throw localErr;
+    }
+  }, `正在载入 ${sample.label}`);
 }
 
 export function openVolumeFiles(files: File[]): Promise<void> {
@@ -183,7 +261,7 @@ export async function rebuildSurface(): Promise<void> {
   const signature = `${isoValue}|${step}|${smoothIterations}`;
   store.setProgress(0);
   try {
-    const result = await reconstructSurface(volume, {
+    const result = await reconstructSurfaceAsync(volume, {
       isoValue,
       step,
       smoothIterations,
@@ -197,7 +275,7 @@ export async function rebuildSurface(): Promise<void> {
     }
 
     const unit = volume.meta.valueUnit === 'HU' ? ' HU' : '';
-    const summary = getEngine().addMesh(result.data, {
+    const summary = await getEngine().addMeshAsync(result.data, {
       name: `影像重建 · ${Math.round(isoValue)}${unit}`,
       kind: 'bone',
       format: 'Marching Cubes',

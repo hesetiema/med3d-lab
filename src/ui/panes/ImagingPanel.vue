@@ -1,10 +1,10 @@
 <template>
   <div class="imaging-panel">
     <div class="row-actions">
-      <button class="btn" :disabled="imaging.loading" @click="loadSample">
-        {{ imaging.volume ? '重新载入示例' : '载入示例 CTA' }}
+      <button class="btn" :disabled="imaging.loading" @click="loadSample('cta-brain')">
+        {{ imaging.volume ? '载入默认 CTA' : '载入示例 CTA' }}
       </button>
-      <button class="btn" :disabled="imaging.loading" @click="fileInput?.click()">导入影像</button>
+      <button class="btn" :disabled="imaging.loading" @click="fileInput?.click()">导入本地影像</button>
       <input
         ref="fileInput"
         type="file"
@@ -13,6 +13,22 @@
         hidden
         @change="onChange"
       />
+    </div>
+
+    <div class="sample-list">
+      <button
+        v-for="item in sampleVolumes"
+        :key="item.id"
+        class="sample-item"
+        :class="{ 'sample-item--active': imaging.volume?.name === item.fileName }"
+        :disabled="imaging.loading"
+        :title="item.note"
+        @click="loadSample(item.id)"
+      >
+        <span class="sample-item__mod mono">{{ item.modality }}</span>
+        <span class="sample-item__name">{{ item.label }}</span>
+        <span class="sample-item__fmt mono">{{ item.format }}</span>
+      </button>
     </div>
     <button
       v-if="imaging.volume"
@@ -179,16 +195,24 @@ import SliderRow from '@/ui/widgets/SliderRow.vue';
 import { useImagingStore } from '@/stores/useImagingStore';
 import { CT_WINDOW_PRESETS } from '@/core/imaging/window';
 import { estimateWindow } from '@/core/imaging/window';
-import { openSampleVolume, openVolumeFiles, rebuildSurface, getVolume, closeVolume } from '@/app/imagingService';
+import {
+  SAMPLE_VOLUMES,
+  openSampleVolume,
+  openVolumeFiles,
+  rebuildSurface,
+  getVolume,
+  closeVolume,
+} from '@/app/imagingService';
 
 const imaging = useImagingStore();
 const fileInput = ref<HTMLInputElement | null>(null);
+const sampleVolumes = SAMPLE_VOLUMES;
 
 const windowMin = computed(() => Math.round((imaging.volume?.min ?? 0) - 200));
 const windowMax = computed(() => Math.round((imaging.volume?.max ?? 1000) + 200));
 
-function loadSample(): void {
-  void openSampleVolume();
+function loadSample(id = 'cta-brain'): void {
+  void openSampleVolume(id);
 }
 
 function onChange(event: Event): void {
@@ -226,6 +250,54 @@ function rebuild(): void {
   display: flex;
   flex-direction: column;
   gap: 9px;
+}
+.sample-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.sample-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 7px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--bg-2);
+  color: var(--text-1);
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+.sample-item:hover:not(:disabled) {
+  border-color: var(--accent-line);
+  color: var(--text-0);
+}
+.sample-item--active {
+  border-color: var(--accent-line);
+  background: rgba(55, 224, 200, 0.1);
+  color: var(--text-0);
+}
+.sample-item__mod {
+  flex: none;
+  padding: 1px 4px;
+  font-size: 9.5px;
+  border-radius: 3px;
+  background: rgba(55, 224, 200, 0.14);
+  color: var(--accent);
+}
+.sample-item__name {
+  flex: 1;
+  min-width: 0;
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sample-item__fmt {
+  flex: none;
+  font-size: 9.5px;
+  color: var(--text-2);
 }
 .row-actions {
   display: flex;
