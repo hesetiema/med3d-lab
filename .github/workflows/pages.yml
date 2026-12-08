@@ -1,0 +1,68 @@
+name: Deploy Demo
+
+# 把 dist/ 发布到 GitHub Pages，线上地址 https://hesetiema.github.io/med3d-lab/
+# 与 ci.yml 的分工：ci.yml 只做校验（类型检查 / 单测 / 默认 base 构建），
+# 这里负责产出可访问的静态站点，构建时必须带子路径 base。
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Pages 部署需要的最小权限集合
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Pages 只允许一个部署并发；不取消进行中的任务，避免线上短暂 404
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: 构建静态站点
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+
+      # 项目页部署在 /med3d-lab/ 子路径下，资源与 worker chunk 都要跟着换前缀，
+      # 否则线上会全是 404。src/app/imagingService.ts 里的样本路径走的是
+      # import.meta.env.BASE_URL，因此不需要改代码。
+      - name: 类型检查
+        run: pnpm run typecheck
+
+      - name: 生产构建（子路径 base）
+        run: pnpm exec vite build --base=/med3d-lab/
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    name: 发布到 GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
